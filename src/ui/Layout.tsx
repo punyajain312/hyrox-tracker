@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, Dumbbell, Footprints, Home, ListChecks, Settings as Cog, type LucideIcon } from 'lucide-react'
+import { BarChart3, CalendarDays, Dumbbell, Flame, Footprints, Home, ListChecks, Settings as Cog, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { formatShort, today } from '../lib/dates'
 import { currentStreak } from '../lib/logic'
@@ -49,8 +49,9 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
         <div className="mt-auto rounded-2xl border border-line bg-surface px-4 py-3">
           <div className="text-xs text-muted">{formatShort(today())}</div>
-          <div className="mt-0.5 text-sm font-medium">
-            {streak} day streak{streak > 0 ? ' 🔥' : ''}
+          <div className="mt-0.5 flex items-center gap-1.5 text-sm font-medium">
+            <Flame className={cx('size-4', streak > 0 ? 'text-remind' : 'text-faint')} aria-hidden />
+            {streak} day streak
           </div>
         </div>
       </aside>

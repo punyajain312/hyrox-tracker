@@ -24,9 +24,14 @@ export function navigate(path: string, opts: { replace?: boolean } = {}) {
   window.scrollTo({ top: 0 })
 }
 
+// Route changes since the app opened. history.length also counts pages from
+// before the app, so Back there could leave it.
+let steps = 0
+addEventListener('hashchange', () => steps++)
+
 export function back(fallback = '/') {
-  if (history.length > 1) history.back()
-  else navigate(fallback)
+  if (steps > 0) history.back()
+  else navigate(fallback, { replace: true })
 }
 
 // Match "/habits/:id" against "/habits/abc" -> { id: "abc" }. Query strings

@@ -3,7 +3,10 @@
 // miss = red, rest = grey).
 import { Check, ChevronLeft, Minus, Plus, X } from 'lucide-react'
 import {
+  createContext,
   forwardRef,
+  useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -124,7 +127,7 @@ export function IconButton({ label, children, className, ...rest }: ButtonHTMLAt
       type="button"
       aria-label={label}
       title={label}
-      className={cx('inline-flex size-10 items-center justify-center rounded-xl text-muted transition hover:bg-surface2 hover:text-text active:scale-95', className)}
+      className={cx('inline-flex size-11 items-center justify-center rounded-xl text-muted transition hover:bg-surface2 hover:text-text active:scale-95', className)}
       {...rest}
     >
       {children}
@@ -148,7 +151,7 @@ export function CheckCircle({ checked, onChange, tone = 'done', size = 'md', lab
       }}
       className={cx(
         dims,
-        'inline-flex shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:opacity-40',
+        "relative inline-flex shrink-0 items-center justify-center rounded-full border-2 transition-colors before:absolute before:-inset-2.5 before:content-[''] disabled:opacity-40",
         checked ? cx(toneBg[tone], 'animate-pop border-transparent text-bg') : 'border-faint/70 text-transparent hover:border-muted',
       )}
     >
@@ -165,9 +168,9 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={cx('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-done' : 'bg-line')}
+      className={cx("relative h-7 w-12 shrink-0 rounded-full transition-colors before:absolute before:-inset-2 before:content-['']", checked ? 'bg-done' : 'bg-line')}
     >
-      <span className={cx('absolute top-1 size-5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-6' : 'translate-x-1')} />
+      <span className={cx('absolute left-0 top-1 size-5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-6' : 'translate-x-1')} />
     </button>
   )
 }
@@ -232,27 +235,40 @@ export function Badge({ tone = 'text', children, className }: { tone?: Tone; chi
 
 // ------------------------------------------------------------------- forms
 
+// Field is a group, not a <label>: wrapping a stepper or a segmented control
+// in a label would make a click on the label text press its first button.
+// Input, Textarea and Select inside a Field take their accessible name from it.
+const FieldLabel = createContext<string | null>(null)
+
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
+  const id = useId()
+  const box = useRef<HTMLDivElement>(null)
+  const focusFirst = useCallback(() => box.current?.querySelector<HTMLElement>('input:not([type=checkbox]):not([type=radio]), textarea, select')?.focus(), [])
   return (
-    <label className={cx('block', className)}>
-      <span className="mb-1.5 block text-[13px] font-medium text-muted">{label}</span>
-      {children}
+    <div ref={box} role="group" aria-labelledby={id} className={cx('block', className)}>
+      <span id={id} onClick={focusFirst} className="mb-1.5 block cursor-default text-[13px] font-medium text-muted">
+        {label}
+      </span>
+      <FieldLabel.Provider value={id}>{children}</FieldLabel.Provider>
       {hint && <span className="mt-1 block text-xs text-faint">{hint}</span>}
-    </label>
+    </div>
   )
 }
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
-  return <input ref={ref} className={cx('input', className)} {...rest} />
+  const labelId = useContext(FieldLabel)
+  return <input ref={ref} aria-labelledby={rest['aria-label'] ? undefined : labelId ?? undefined} className={cx('input', className)} {...rest} />
 })
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, rows = 3, ...rest }, ref) {
-  return <textarea ref={ref} rows={rows} className={cx('input min-h-[84px] resize-y py-2.5 leading-relaxed', className)} {...rest} />
+  const labelId = useContext(FieldLabel)
+  return <textarea ref={ref} rows={rows} aria-labelledby={rest['aria-label'] ? undefined : labelId ?? undefined} className={cx('input min-h-[84px] resize-y py-2.5 leading-relaxed', className)} {...rest} />
 })
 
 export function Select<T extends string>({ value, onChange, options, className, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; className?: string; label?: string }) {
+  const labelId = useContext(FieldLabel)
   return (
-    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className={cx('input appearance-none pr-8', className)}>
+    <select aria-label={label} aria-labelledby={label ? undefined : labelId ?? undefined} value={value} onChange={(e) => onChange(e.target.value as T)} className={cx('input appearance-none pr-8', className)}>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
@@ -291,8 +307,18 @@ export function NumberStepper({ value, onChange, step = 1, min = 0, max, unit, l
         onChange={(e) => {
           const t = e.target.value.replace(',', '.')
           setText(t)
+          const n = Number(t)
+          // Not clamped while typing: "3000" passes through "3", which is
+          // below a minimum of 250. Out-of-range values wait for blur.
           if (t.trim() === '') onChange(null)
-          else if (Number.isFinite(Number(t))) onChange(clamp(Number(t)))
+          else if (Number.isFinite(n) && n >= min && (max == null || n <= max)) onChange(n)
+        }}
+        onBlur={() => {
+          const n = Number(text)
+          if (text.trim() === '' || !Number.isFinite(n)) return
+          const v = clamp(n)
+          setText(String(v))
+          if (v !== value) onChange(v)
         }}
         className="w-full min-w-0 bg-transparent text-center text-[15px] tabular-nums text-text outline-none"
       />
@@ -351,10 +377,14 @@ export function DayPicker({ value, onChange, label = 'Days' }: { value: Weekday[
 export function Sheet({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const id = useId()
   const panel = useRef<HTMLDivElement>(null)
+  // Kept in a ref so a parent re-render (a new inline onClose) does not re-run
+  // the effect below and steal focus back to the first control.
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current()
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
     setTimeout(() => panel.current?.querySelector<HTMLElement>('input, textarea, select, button:not([data-close])')?.focus(), 30)
@@ -363,7 +393,7 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
       document.body.style.overflow = ''
       prev?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">

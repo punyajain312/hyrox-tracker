@@ -138,7 +138,7 @@ export async function initStore(): Promise<void> {
       const ls = localStorage.getItem(LS_KEY)
       raw = ls ? JSON.parse(ls) : null
     }
-    data = migrate(raw)
+    data = recordEarned(migrate(raw))
     load = { status: 'ready', backend }
     if (raw == null) scheduleSave()
     navigator.storage?.persist?.().catch(() => undefined)
@@ -179,10 +179,19 @@ export function update(recipe: (draft: AppData) => void): void {
   data = next
   emit()
   scheduleSave()
-  for (const id of earned) {
-    const a = ACHIEVEMENTS.find((x) => x.id === id)
+  // One toast however many are earned at once, so they never cover the screen.
+  if (earned.length === 1) {
+    const a = ACHIEVEMENTS.find((x) => x.id === earned[0])
     if (a) toast(`Achievement unlocked: ${a.title}`, 'achievement')
+  } else if (earned.length > 1) {
+    toast(`${earned.length} achievements unlocked. See them in Analytics.`, 'achievement', 4500)
   }
+}
+
+// Record achievements a restored or loaded file already deserves, silently.
+function recordEarned(d: AppData): AppData {
+  for (const id of newlyEarned(d)) d.achievements[id] = today()
+  return d
 }
 
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`)
@@ -420,7 +429,7 @@ export const actions = {
 
   // Backup
   replaceAll(next: AppData) {
-    data = migrate(structuredClone(next))
+    data = recordEarned(migrate(structuredClone(next)))
     applyTheme(data.settings.theme)
     emit()
     void persistNow()

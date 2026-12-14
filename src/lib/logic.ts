@@ -9,6 +9,7 @@ export const habitKey = (habitId: string, date: ISODate) => `${habitId}|${date}`
 // Saved data is replaced (never edited in place) on every change, so results
 // can be cached per data object and are dropped with it.
 interface Memo {
+  firstDay: ISODate | null
   completion: Map<ISODate, Completion>
   runsByDate: Map<ISODate, RunLog[]>
   workoutsByDate: Map<ISODate, WorkoutLog[]>
@@ -21,7 +22,7 @@ function memo(data: AppData): Memo {
     for (const r of data.runs) runsByDate.set(r.date, [...(runsByDate.get(r.date) ?? []), r])
     const workoutsByDate = new Map<ISODate, WorkoutLog[]>()
     for (const w of Object.values(data.workouts)) workoutsByDate.set(w.date, [...(workoutsByDate.get(w.date) ?? []), w])
-    m = { completion: new Map(), runsByDate, workoutsByDate }
+    m = { firstDay: null, completion: new Map(), runsByDate, workoutsByDate }
     memos.set(data, m)
   }
   return m
@@ -59,7 +60,11 @@ export function runsOn(data: AppData, date: ISODate): RunLog[] {
 export function isSessionDone(data: AppData, date: ISODate, t: SessionTemplate): boolean {
   if (t.kind === 'run') {
     const runs = runsOn(data, date)
-    return runs.some((r) => r.templateId === t.id) || runs.some((r) => r.templateId === null) || Boolean(workoutFor(data, date, t.id)?.completed)
+    if (runs.some((r) => r.templateId === t.id) || workoutFor(data, date, t.id)?.completed) return true
+    // A run logged without naming a session fills the day's run session only
+    // when there is exactly one, so it can't tick off two sessions at once.
+    const runSessions = sessionsFor(data, date).filter((x) => x.kind === 'run')
+    return runSessions.length === 1 && runs.some((r) => r.templateId === null)
   }
   return Boolean(workoutFor(data, date, t.id)?.completed)
 }
@@ -153,12 +158,15 @@ export interface DayHabit {
   habit: Habit
   done: boolean
   value: number
+  // A "times per week" habit: shown until it is done enough that week, but a
+  // day it is skipped does not count against that day.
+  flexible: boolean
 }
 
 export function habitsFor(data: AppData, date: ISODate): DayHabit[] {
   return activeHabits(data)
     .filter((h) => isScheduled(data, h, date))
-    .map((h) => ({ habit: h, done: habitDone(data, h, date), value: habitValue(data, h, date) }))
+    .map((h) => ({ habit: h, done: habitDone(data, h, date), value: habitValue(data, h, date), flexible: h.schedule.type === 'weekly' }))
 }
 
 export interface Completion {
@@ -171,7 +179,7 @@ export function completion(data: AppData, date: ISODate): Completion {
   const cache = memo(data).completion
   const hit = cache.get(date)
   if (hit) return hit
-  const list = habitsFor(data, date)
+  const list = habitsFor(data, date).filter((x) => !x.flexible || x.done)
   const done = list.filter((x) => x.done).length
   const c = { done, total: list.length, pct: list.length ? Math.round((done / list.length) * 100) : 0 }
   cache.set(date, c)
@@ -196,6 +204,8 @@ export function weekSoFar(date = today()): ISODate[] {
 
 // The first day anything can be judged: the oldest habit, log or workout.
 export function firstDay(data: AppData): ISODate {
+  const m = memo(data)
+  if (m.firstDay) return m.firstDay
   let first = today()
   for (const h of data.habits) if (h.createdAt < first) first = h.createdAt
   for (const k of Object.keys(data.habitLogs)) {
@@ -204,6 +214,7 @@ export function firstDay(data: AppData): ISODate {
   }
   for (const w of Object.values(data.workouts)) if (w.date < first) first = w.date
   for (const r of data.runs) if (r.date < first) first = r.date
+  m.firstDay = first
   return first
 }
 
@@ -268,6 +279,17 @@ export function habitStreak(data: AppData, habit: Habit, now = today()): number 
 }
 
 export function habitBestStreak(data: AppData, habit: Habit, now = today()): number {
+  if (habit.schedule.type === 'weekly') {
+    const need = habit.schedule.timesPerWeek
+    let best = 0
+    let run = 0
+    for (let wk = startOfWeek(habit.createdAt); wk <= now; wk = addDays(wk, 7)) {
+      const met = doneCountInWeek(data, habit, addDays(wk, 6) < now ? addDays(wk, 6) : now, true) >= need
+      if (met) best = Math.max(best, ++run)
+      else if (addDays(wk, 6) < now) run = 0
+    }
+    return best
+  }
   let best = 0
   let run = 0
   for (const d of range(habit.createdAt, now)) {
@@ -280,6 +302,22 @@ export function habitBestStreak(data: AppData, habit: Habit, now = today()): num
 
 export function habitRate(data: AppData, habit: Habit, days = 30, now = today()): Completion {
   const from = addDays(now, -(days - 1))
+  if (habit.schedule.type === 'weekly') {
+    // Weekly habits: times done (capped at the goal) out of the goal, per
+    // week in range; the current week counts only what is due so far.
+    const need = habit.schedule.timesPerWeek
+    let done = 0
+    let total = 0
+    const first = from > habit.createdAt ? from : habit.createdAt
+    for (let wk = startOfWeek(first); wk <= now; wk = addDays(wk, 7)) {
+      const end = addDays(wk, 6) < now ? addDays(wk, 6) : now
+      const count = doneCountInWeek(data, habit, end, true)
+      const finished = addDays(wk, 6) < now
+      done += Math.min(count, need)
+      total += finished ? need : Math.min(need, Math.max(count, 0))
+    }
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 }
+  }
   let done = 0
   let total = 0
   for (const d of range(from > habit.createdAt ? from : habit.createdAt, now)) {
@@ -328,7 +366,9 @@ export function lastPerformance(data: AppData, exerciseId: string, name: string,
 }
 
 // Scheduled sessions from `from` to `to` (only up to today) and how many were done.
-export function sessionsSummary(data: AppData, from: ISODate, to: ISODate, now = today()) {
+export function sessionsSummary(data: AppData, from0: ISODate, to: ISODate, now = today()) {
+  const start = firstDay(data)
+  const from = from0 > start ? from0 : start
   let scheduled = 0
   let done = 0
   let gymScheduled = 0
@@ -434,7 +474,9 @@ export interface Achievement {
 
 function hasCompleteTrainingWeek(data: AppData): boolean {
   const now = today()
-  let wk = startOfWeek(firstDay(data))
+  // Only whole weeks after the first day count.
+  const first = firstDay(data)
+  let wk = startOfWeek(first) === first ? first : addDays(startOfWeek(first), 7)
   for (; addDays(wk, 6) < now; wk = addDays(wk, 7)) {
     const s = sessionsSummary(data, wk, addDays(wk, 6), now)
     if (s.scheduled > 0 && s.done === s.scheduled) return true
@@ -481,9 +523,11 @@ export function calendarDay(data: AppData, date: ISODate, now = today()): Calend
   const sessions = sessionsFor(data, date)
   const sessionsDone = sessions.filter((t) => isSessionDone(data, date, t)).length
   const anyWorkout = sessionsDone > 0 || workoutsOn(data, date).some((w) => w.completed) || runsOn(data, date).length > 0
+  // Green once the day reaches the daily target (Settings; 100% = every
+  // habit), orange when something was done, red when nothing was.
   let habits: DayStatus = 'none'
   if (!future && c.total) {
-    if (c.done === c.total) habits = 'complete'
+    if (c.pct >= data.settings.dailyTargetPct) habits = 'complete'
     else if (c.done > 0) habits = 'partial'
     else if (date < now) habits = 'missed'
   }
@@ -493,7 +537,7 @@ export function calendarDay(data: AppData, date: ISODate, now = today()): Calend
     rest: sessions.length === 0,
     habits,
     workoutDone: anyWorkout,
-    sessionMissed: !future && date < now && sessionsDone < sessions.length,
+    sessionMissed: !future && date < now && date >= firstDay(data) && sessionsDone < sessions.length,
     completion: c,
   }
 }

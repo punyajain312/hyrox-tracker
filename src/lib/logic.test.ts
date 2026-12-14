@@ -168,3 +168,23 @@ describe('workouts and runs', () => {
     expect(pbs.find((p) => p.id === '5k')?.value).toBe('1500s')
   })
 })
+
+describe('fixes', () => {
+  it('a skipped weekly habit does not lower the day', () => {
+    const d = fresh()
+    const w: Habit = { ...d.habits[0], id: 'w', schedule: { type: 'weekly', timesPerWeek: 3 } }
+    const daily: Habit = { ...d.habits[0], id: 'dd' }
+    d.habits = [w, daily]
+    tick(d, 'dd', MON)
+    expect(completion(snap(d), MON).pct).toBe(100)
+    tick(d, 'w', MON)
+    expect(completion(snap(d), MON)).toMatchObject({ done: 2, total: 2 })
+  })
+  it('an unassigned run fills only a single run session', () => {
+    const d = fresh()
+    d.week[2] = { ...d.week[2], sessionIds: ['intervals', 'easyrun'] }
+    d.runs.push({ id: 'x', date: '2026-12-16', type: 'easy', distanceKm: 5, durationS: 1800, intervals: [], notes: '', templateId: null, createdAt: 1 })
+    const s = snap(d)
+    expect(sessionState(s, '2026-12-16', s.templates.find((t) => t.id === 'easyrun')!, '2026-12-17')).toBe('missed')
+  })
+})
