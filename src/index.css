@@ -1,0 +1,77 @@
+@import '@fontsource-variable/inter';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens as "r g b" so Tailwind can add opacity (bg-done/15). */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: 11 11 12;
+  --surface: 22 22 24;
+  --surface2: 30 30 33;
+  --line: 42 42 46;
+  --text: 244 244 245;
+  --muted: 161 161 170;
+  --faint: 113 113 122;
+  --done: 52 211 153;
+  --workout: 96 165 250;
+  --remind: 251 146 60;
+  --miss: 248 113 113;
+  --rest: 82 82 91;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: 246 246 247;
+  --surface: 255 255 255;
+  --surface2: 240 240 242;
+  --line: 226 226 230;
+  --text: 24 24 27;
+  --muted: 82 82 91;
+  --faint: 130 130 140;
+  --done: 5 150 105;
+  --workout: 37 99 235;
+  --remind: 234 88 12;
+  --miss: 220 38 38;
+  --rest: 161 161 170;
+}
+
+@layer base {
+  html {
+    background: rgb(var(--bg));
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--workout));
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+  input[type='date'],
+  input[type='time'] {
+    color-scheme: inherit;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-card border border-line bg-surface;
+  }
+  .input {
+    @apply h-11 w-full rounded-xl border border-line bg-surface2 px-3.5 text-[15px] text-text outline-none transition-colors placeholder:text-faint focus:border-workout/70;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

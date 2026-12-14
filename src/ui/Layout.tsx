@@ -1,0 +1,84 @@
+import { BarChart3, CalendarDays, Dumbbell, Footprints, Home, ListChecks, Settings as Cog, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { formatShort, today } from '../lib/dates'
+import { currentStreak } from '../lib/logic'
+import { usePath } from '../lib/router'
+import { useData, useSaveError } from '../lib/store'
+import { ConfirmHost, cx, Toaster } from './index'
+
+export const NAV: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/', label: 'Home', icon: Home },
+  { to: '/habits', label: 'Habits', icon: ListChecks },
+  { to: '/workouts', label: 'Workouts', icon: Dumbbell },
+  { to: '/running', label: 'Running', icon: Footprints },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/settings', label: 'Settings', icon: Cog },
+]
+
+const isActive = (to: string, path: string) => (to === '/' ? path === '/' || path.startsWith('/journal') : path.startsWith(to))
+
+export function Layout({ children }: { children: ReactNode }) {
+  const path = usePath()
+  const data = useData()
+  const saveError = useSaveError()
+  const streak = currentStreak(data)
+  return (
+    <div className="min-h-dvh">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r border-line bg-bg px-3 py-5 lg:flex">
+        <a href="#/" className="mb-6 flex items-center gap-2.5 px-3">
+          <span className="flex size-8 items-center justify-center rounded-[10px] bg-done text-[15px] font-bold text-[#04170f]">S</span>
+          <span className="text-[17px] font-semibold tracking-tight">Stride</span>
+        </a>
+        <nav aria-label="Main" className="flex flex-col gap-0.5">
+          {NAV.map(({ to, label, icon: Icon }) => {
+            const on = isActive(to, path)
+            return (
+              <a
+                key={to}
+                href={'#' + to}
+                aria-current={on ? 'page' : undefined}
+                className={cx('flex h-10 items-center gap-3 rounded-xl px-3 text-[14.5px] font-medium transition-colors', on ? 'bg-surface2 text-text' : 'text-muted hover:bg-surface/80 hover:text-text')}
+              >
+                <Icon className={cx('size-[18px]', on && 'text-done')} strokeWidth={2} aria-hidden />
+                {label}
+              </a>
+            )
+          })}
+        </nav>
+        <div className="mt-auto rounded-2xl border border-line bg-surface px-4 py-3">
+          <div className="text-xs text-muted">{formatShort(today())}</div>
+          <div className="mt-0.5 text-sm font-medium">
+            {streak} day streak{streak > 0 ? ' 🔥' : ''}
+          </div>
+        </div>
+      </aside>
+
+      <main className="mx-auto w-full max-w-[1080px] px-4 pb-[calc(88px+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 lg:pb-12 lg:pl-[calc(232px+2rem)] lg:pr-8 xl:max-w-[1240px]">
+        {saveError && <div className="mb-4 rounded-2xl border border-miss/40 bg-miss/10 px-4 py-3 text-sm text-miss">{saveError}</div>}
+        <div key={path.split('?')[0]} className="animate-fadeUp">
+          {children}
+        </div>
+      </main>
+
+      {/* Phone bottom bar */}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+        <div className="mx-auto grid max-w-xl grid-cols-7">
+          {NAV.map(({ to, label, icon: Icon }) => {
+            const on = isActive(to, path)
+            return (
+              <a key={to} href={'#' + to} aria-current={on ? 'page' : undefined} className={cx('flex h-[60px] flex-col items-center justify-center gap-1 text-[10.5px] font-medium', on ? 'text-text' : 'text-faint')}>
+                <Icon className={cx('size-[21px]', on && 'text-done')} strokeWidth={on ? 2.3 : 1.9} aria-hidden />
+                {label}
+              </a>
+            )
+          })}
+        </div>
+      </nav>
+
+      <Toaster />
+      <ConfirmHost />
+    </div>
+  )
+}
