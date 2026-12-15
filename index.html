@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Stride: habits and HYROX training</title>
+    <script>
+      // Apply the saved theme before the first paint, so it never flashes.
+      ;(function () {
+        try {
+          var t = localStorage.getItem('stride-theme') || 'dark'
+          if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+          document.documentElement.dataset.theme = t
+        } catch (e) {}
+      })()
+    </script>
+    <script type="module" crossorigin src="./assets/index-C-uWOnpv.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Bu9PMjSm.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
