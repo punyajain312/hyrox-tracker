@@ -90,3 +90,35 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Guided tour (ui/Tour.tsx): dim the other tabs and light up the current one. */
+html[data-tour] nav[aria-label='Main'] a:not([aria-current]) {
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+html[data-tour] nav[aria-label='Main'] a[aria-current] {
+  position: relative;
+}
+html[data-tour] nav[aria-label='Main'] a[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: 5px 3px;
+  border-radius: 14px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1.5px rgb(var(--done) / 0.75),
+    0 0 22px rgb(var(--done) / 0.45);
+  animation: tour-pulse 1.8s ease-in-out infinite;
+}
+@keyframes tour-pulse {
+  50% {
+    box-shadow:
+      0 0 0 1.5px rgb(var(--done) / 0.45),
+      0 0 10px rgb(var(--done) / 0.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-tour] nav[aria-label='Main'] a[aria-current]::after {
+    animation: none;
+  }
+}

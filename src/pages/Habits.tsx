@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Flame, ListChecks, Pencil, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Flame, ListChecks, Pencil, Plus, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { PageProps } from '../App'
 import { addDays, daysBetween, formatLong, today } from '../lib/dates'
@@ -32,9 +32,14 @@ export default function Habits(_props: PageProps) {
         title="Habits"
         subtitle={activeCount ? `${activeCount} active ${activeCount === 1 ? 'habit' : 'habits'}` : undefined}
         actions={
-          <ButtonLink href="#/habits/new" variant="primary" icon={<Plus className="size-4" />}>
-            New habit
-          </ButtonLink>
+          <>
+            <ButtonLink href="#/habits/templates" icon={<Sparkles className="size-4" />}>
+              <span className="sr-only min-[360px]:not-sr-only">Templates</span>
+            </ButtonLink>
+            <ButtonLink href="#/habits/new" variant="primary" icon={<Plus className="size-4" />}>
+              New
+            </ButtonLink>
+          </>
         }
       />
       <Segmented<Tab>
@@ -102,8 +107,8 @@ function DayView({ data, date, now, setDate }: { data: AppData; date: ISODate; n
             text={hasHabits ? 'Habits only show on the days they are scheduled, and from the day they were added.' : 'Create your first habit to start tracking it.'}
             action={
               !hasHabits && (
-                <ButtonLink href="#/habits/new" icon={<Plus className="size-4" />}>
-                  New habit
+                <ButtonLink href="#/habits/templates" variant="done" icon={<Sparkles className="size-4" />}>
+                  Browse templates
                 </ButtonLink>
               )
             }

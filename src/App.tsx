@@ -1,15 +1,17 @@
 import type { ComponentType } from 'react'
 import { useReminders } from './lib/reminders'
 import { match, usePath } from './lib/router'
-import { useLoadState } from './lib/store'
-import Account from './pages/Account'
+import { useData, useLoadState } from './lib/store'
+import Account, { FirstRun } from './pages/Account'
 import Analytics from './pages/Analytics'
 import Calendar from './pages/Calendar'
 import HabitDetail from './pages/HabitDetail'
 import HabitEditor from './pages/HabitEditor'
+import HabitTemplates from './pages/HabitTemplates'
 import Habits from './pages/Habits'
 import Home from './pages/Home'
 import Journal from './pages/Journal'
+import Onboarding from './pages/Onboarding'
 import RacePrep from './pages/RacePrep'
 import Running from './pages/Running'
 import RunEditor from './pages/RunEditor'
@@ -18,7 +20,7 @@ import WorkoutHistory from './pages/WorkoutHistory'
 import WorkoutPlan from './pages/WorkoutPlan'
 import Workouts from './pages/Workouts'
 import WorkoutSession from './pages/WorkoutSession'
-import { Button } from './ui'
+import { Button, ConfirmHost, Toaster } from './ui'
 import { Layout } from './ui/Layout'
 
 export type PageProps = { params: Record<string, string> }
@@ -28,6 +30,7 @@ const ROUTES: [string, ComponentType<PageProps>][] = [
   ['/', Home],
   ['/habits', Habits],
   ['/habits/new', HabitEditor],
+  ['/habits/templates', HabitTemplates],
   ['/habits/:id/edit', HabitEditor],
   ['/habits/:id', HabitDetail],
   ['/journal', Journal],
@@ -65,6 +68,7 @@ function Router() {
 
 export default function App() {
   const load = useLoadState()
+  const onboarding = useData().settings.onboarding
   useReminders()
   if (load.status === 'loading') {
     return (
@@ -85,6 +89,17 @@ export default function App() {
           Reload
         </Button>
       </div>
+    )
+  }
+  // First run: the welcome screen, then name, units and habits, full screen.
+  // The guided tour after that runs inside the normal layout (ui/Tour.tsx).
+  if (onboarding === 'start' || onboarding === 'habits') {
+    return (
+      <>
+        {onboarding === 'start' ? <FirstRun /> : <Onboarding />}
+        <Toaster />
+        <ConfirmHost />
+      </>
     )
   }
   return (

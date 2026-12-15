@@ -13,12 +13,14 @@ import type {
   HabitLog,
   ISODate,
   JournalEntry,
+  Onboarding,
   Reminder,
   RunLog,
   SessionTemplate,
   Settings,
   WorkoutLog,
 } from './types'
+import { addTemplates, cleanStart, isUntouched } from './habitTemplates'
 
 // ------------------------------------------------------------------ storage
 
@@ -140,6 +142,8 @@ export async function initStore(): Promise<void> {
       raw = ls ? JSON.parse(ls) : null
     }
     data = recordEarned(migrate(raw))
+    // A brand-new install opens on the welcome screen.
+    if (raw == null) data.settings.onboarding = 'start'
     load = { status: 'ready', backend }
     if (raw == null) scheduleSave()
     navigator.storage?.persist?.().catch(() => undefined)
@@ -467,6 +471,25 @@ export const actions = {
   },
 
   // Backup
+  // Habits from templates (onboarding and the Habits page). Returns how many
+  // were added; ones that already exist are skipped.
+  addHabitTemplates(ids: string[]): number {
+    let added = 0
+    update((d) => {
+      added = addTemplates(d, ids, today(), uid)
+    })
+    return added
+  },
+  // Before creating an account: if this device holds only the old built-in
+  // habits and nothing logged, start clean so the account begins empty.
+  cleanStartIfUntouched() {
+    if (isUntouched(data)) update((d) => cleanStart(d))
+  },
+  setOnboarding(step: Onboarding) {
+    update((d) => {
+      d.settings.onboarding = step
+    })
+  },
   replaceAll(next: AppData) {
     data = recordEarned(migrate(structuredClone(next)))
     applyTheme(data.settings.theme)

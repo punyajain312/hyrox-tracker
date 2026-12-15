@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, parseDuration, startOfWeek, toISO, weekdayOf } from './dates'
-import { defaultData } from './defaults'
+import { withBuiltIns } from './testData'
 import {
   completion,
   currentStreak,
@@ -23,7 +23,7 @@ import type { AppData, Habit } from './types'
 const MON = '2026-12-14' // a Monday
 
 function fresh(): AppData {
-  const d = defaultData()
+  const d = withBuiltIns()
   d.settings.planStart = MON
   for (const h of d.habits) h.createdAt = '2026-11-01'
   return d

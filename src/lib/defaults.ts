@@ -253,6 +253,8 @@ function habit(id: string, name: string, icon: string, order: number, extra: Par
   }
 }
 
+// The habits built in before new accounts started empty. Still used to tell
+// untouched old data apart (habitTemplates.isUntouched) and by tests.
 export const DEFAULT_HABITS: Habit[] = [
   habit('wake', 'Wake up on time', 'alarm', 0),
   habit('water', 'Drink sufficient water', 'droplet', 1, { link: 'water', note: 'Completes itself when the water log reaches your daily target.' }),
@@ -307,7 +309,8 @@ export function defaultData(): AppData {
   return {
     version: 1,
     settings: defaultSettings(),
-    habits: structuredClone(DEFAULT_HABITS),
+    // New starts have no habits: they pick from templates (habitTemplates.ts).
+    habits: [],
     habitLogs: {},
     templates: structuredClone(DEFAULT_TEMPLATES),
     week: structuredClone(DEFAULT_WEEK),
@@ -315,7 +318,7 @@ export function defaultData(): AppData {
     runs: [],
     days: {},
     journal: {},
-    reminders: structuredClone(DEFAULT_REMINDERS),
+    reminders: structuredClone(DEFAULT_REMINDERS.filter((r) => r.id !== 'r-morning')),
     achievements: {},
     reminderFired: {},
     planVersion: PLAN_VERSION,

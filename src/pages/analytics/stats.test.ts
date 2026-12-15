@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from '../../lib/dates'
-import { defaultData } from '../../lib/defaults'
+import { withBuiltIns } from '../../lib/testData'
 import { habitKey, habitsFor, workoutKey } from '../../lib/logic'
 import type { AppData, RunLog, WorkoutLog } from '../../lib/types'
 import { achievementProgress, consistency, habitRateSoFar, monthRows, periodStats, sessionTally, trackedDates, weekReport } from './stats'
@@ -11,7 +11,7 @@ const MON = '2026-11-02' // a Monday
 const START = '2026-11-01'
 
 function fresh(start = START): AppData {
-  const d = defaultData()
+  const d = withBuiltIns()
   d.settings.planStart = MON
   for (const h of d.habits) h.createdAt = start
   return d

@@ -20,8 +20,8 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import type { PageProps } from '../App'
-import { back } from '../lib/router'
-import { toast } from '../lib/store'
+import { back, navigate } from '../lib/router'
+import { actions, getData, toast } from '../lib/store'
 import { deleteAccount, fetchMe, signIn, signOut, signUp, syncNow, useSyncStatus, type Me, type SyncStatus } from '../lib/sync'
 import { Button, confirm, cx, Field, Input, Sheet } from '../ui'
 import { ago, statusLine } from '../ui/SyncStatus'
@@ -33,7 +33,7 @@ export default function Account(_props: PageProps) {
 
 // ------------------------------------------------------------------ welcome
 
-function AppMark() {
+export function AppMark() {
   return (
     <div className="relative mx-auto size-[84px]">
       <div className="absolute -inset-6 rounded-full bg-done/25 blur-2xl motion-safe:animate-[glow_4s_ease-in-out_infinite]" aria-hidden />
@@ -69,7 +69,17 @@ function IconInput({ icon: Icon, trailing, className, ...rest }: InputHTMLAttrib
   )
 }
 
-function Welcome({ status }: { status: SyncStatus }) {
+// The first screen of a brand-new install.
+export function FirstRun() {
+  const status = useSyncStatus()
+  return (
+    <main className="mx-auto w-full max-w-[480px] px-4 pt-4 sm:px-6 lg:py-10">
+      <Welcome status={status} firstRun />
+    </main>
+  )
+}
+
+function Welcome({ status, firstRun = false }: { status: SyncStatus; firstRun?: boolean }) {
   const [mode, setMode] = useState<'up' | 'in'>(status.email ? 'in' : 'up')
   const [email, setEmail] = useState(status.email ?? '')
   const [password, setPassword] = useState('')
@@ -88,10 +98,22 @@ function Welcome({ status }: { status: SyncStatus }) {
     if (mode === 'up' && !code.trim()) return setError('Enter your sign-up code.')
     setBusy(true)
     try {
+      // A new account starts clean, unless this device already holds real data.
+      if (mode === 'up') actions.cleanStartIfUntouched()
       const r = mode === 'up' ? await signUp(email.trim(), password, code.trim()) : await signIn(email.trim(), password)
       setPassword('')
       setCode('')
-      toast(r.downloaded ? 'Signed in. Your data from your other devices is here.' : 'You are all set. Everything is backed up.', 'success', 4500)
+      if (mode === 'up') {
+        // Every new account gets the setup and the tour.
+        actions.setOnboarding('habits')
+        navigate('/', { replace: true })
+        toast('Account created. Let’s set you up.', 'success', 4500)
+      } else {
+        // An existing account: no setup, unless it is still mid-setup elsewhere.
+        if (getData().settings.onboarding === 'start') actions.setOnboarding('done')
+        if (firstRun) navigate('/', { replace: true })
+        toast(r.downloaded ? 'Signed in. Your data from your other devices is here.' : 'You are all set. Everything is backed up.', 'success', 4500)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -107,9 +129,13 @@ function Welcome({ status }: { status: SyncStatus }) {
   return (
     <div className="relative -mx-4 -mt-4 min-h-dvh overflow-hidden px-6 pb-10 pt-[max(1rem,env(safe-area-inset-top))] sm:-mx-6 lg:mx-0 lg:mt-0 lg:min-h-0 lg:rounded-[28px] lg:border lg:border-line lg:py-12">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_60%_at_50%_0%,rgb(var(--done)/0.16),transparent_70%)]" aria-hidden />
-      <button type="button" onClick={() => back('/settings')} aria-label="Back" className="relative -ml-2 inline-flex size-11 items-center justify-center rounded-xl text-muted hover:text-text">
-        <ArrowLeft className="size-5" aria-hidden />
-      </button>
+      {firstRun ? (
+        <div className="h-11" />
+      ) : (
+        <button type="button" onClick={() => back('/settings')} aria-label="Back" className="relative -ml-2 inline-flex size-11 items-center justify-center rounded-xl text-muted hover:text-text">
+          <ArrowLeft className="size-5" aria-hidden />
+        </button>
+      )}
 
       <div className="relative mx-auto max-w-sm">
         <div className="mt-4 motion-safe:animate-fadeUp">
@@ -179,6 +205,21 @@ function Welcome({ status }: { status: SyncStatus }) {
             {mode === 'up' ? 'Sign in' : 'Create account'}
           </button>
         </p>
+        {firstRun && (
+          <div className="mt-8 border-t border-line pt-6 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                actions.setOnboarding('habits')
+                navigate('/', { replace: true })
+              }}
+              className="h-11 rounded-xl px-3 text-[15px] font-medium text-muted underline-offset-4 hover:text-text hover:underline"
+            >
+              Continue without an account
+            </button>
+            <p className="mt-1 text-xs text-faint">Your data stays on this device. You can create an account later in Settings.</p>
+          </div>
+        )}
       </div>
     </div>
   )

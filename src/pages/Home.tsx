@@ -1,4 +1,4 @@
-import { CheckCheck, Droplets, Dumbbell, Flame, Footprints, ListChecks, Minus, Moon, PenLine, PersonStanding, Plus, Zap, type LucideIcon } from 'lucide-react'
+import { CheckCheck, Droplets, Dumbbell, Flame, Footprints, ListChecks, Minus, Moon, PenLine, PersonStanding, Plus, Sparkles, Zap, type LucideIcon } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import type { PageProps } from '../App'
 import { consistency } from './analytics/stats'
@@ -70,9 +70,15 @@ export default function Home(_props: PageProps) {
                 title={data.habits.some((h) => !h.archived) ? 'No habits scheduled today' : 'No habits yet'}
                 text={data.habits.some((h) => !h.archived) ? 'Habits only show on the days they are scheduled.' : 'Add a habit to start tracking it here each day.'}
                 action={
-                  <ButtonLink href="#/habits/new" icon={<Plus className="size-4" />}>
-                    Add a habit
-                  </ButtonLink>
+                  data.habits.some((h) => !h.archived) ? (
+                    <ButtonLink href="#/habits/new" icon={<Plus className="size-4" />}>
+                      Add a habit
+                    </ButtonLink>
+                  ) : (
+                    <ButtonLink href="#/habits/templates" variant="done" icon={<Sparkles className="size-4" />}>
+                      Browse templates
+                    </ButtonLink>
+                  )
                 }
               />
             )}

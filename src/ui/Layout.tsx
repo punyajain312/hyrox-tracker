@@ -7,6 +7,7 @@ import { useData, useSaveError } from '../lib/store'
 import { ConfirmHost, cx, Toaster } from './index'
 import { useSyncStatus } from '../lib/sync'
 import { SidebarSync, useSyncAttention } from './SyncStatus'
+import { Tour } from './Tour'
 
 export const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Home', icon: Home },
@@ -76,7 +77,7 @@ export function Layout({ children }: { children: ReactNode }) {
           {NAV.map(({ to, label, icon: Icon }) => {
             const on = isActive(to, path)
             return (
-              <a key={to} href={'#' + to} aria-current={on ? 'page' : undefined} className={cx('relative flex h-[60px] flex-col items-center justify-center gap-1 text-[10.5px] font-medium', on ? 'text-text' : 'text-faint')}>
+              <a key={to} href={'#' + to} aria-current={on ? 'page' : undefined} className={cx('relative flex h-[60px] min-w-0 flex-col items-center justify-center gap-1 text-[9.5px] font-medium min-[360px]:text-[10.5px]', on ? 'text-text' : 'text-faint')}>
                 {to === '/settings' && attention && <span className="absolute right-[calc(50%-15px)] top-2.5 size-2 rounded-full bg-miss" aria-label="Sync needs attention" />}
                 <Icon className={cx('size-[21px]', on && 'text-done')} strokeWidth={on ? 2.3 : 1.9} aria-hidden />
                 {label}
@@ -86,6 +87,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
+      {data.settings.onboarding === 'tour' && <Tour />}
       <Toaster />
       <ConfirmHost />
     </div>

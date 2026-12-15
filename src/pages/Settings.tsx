@@ -1,4 +1,4 @@
-import { Bell, CalendarRange, ChevronRight, HardDrive, ListChecks, SunMoon, Target, UserRound } from 'lucide-react'
+import { Bell, CalendarRange, ChevronRight, Compass, HardDrive, ListChecks, Sparkles, SunMoon, Target, UserRound } from 'lucide-react'
 import { useMemo } from 'react'
 import type { PageProps } from '../App'
 import { formatLong, startOfWeek, today, WEEKDAYS_SHORT, weekdayOf } from '../lib/dates'
@@ -80,6 +80,28 @@ function SettingsHome() {
       <div className="mt-6 space-y-6">
         {group(['profile', 'goals', 'plan', 'reminders'])}
         {group(['appearance', 'data'])}
+        <div className="card divide-y divide-line overflow-hidden p-0">
+          <a href="#/habits/templates" className="flex min-h-[60px] items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface2/60 active:bg-surface2">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-done/15 text-done">
+              <Sparkles className="size-[18px]" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium">Habit templates</span>
+              <span className="block truncate text-[13px] text-muted">75-day challenge, Monk mode, Glow up and more</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
+          </a>
+          <button type="button" onClick={() => actions.setOnboarding('tour')} className="flex min-h-[60px] w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-surface2/60 active:bg-surface2">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-workout/15 text-workout">
+              <Compass className="size-[18px]" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium">App tour</span>
+              <span className="block truncate text-[13px] text-muted">A quick walk through every page</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
+          </button>
+        </div>
       </div>
       <p className="mt-8 text-center text-xs text-faint">Stride · your data is saved on this device{s.name ? `, ${s.name}` : ''}.</p>
     </div>

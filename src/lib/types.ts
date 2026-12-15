@@ -189,7 +189,12 @@ export interface Settings {
   // Monday of week 1 of the training plan (drives the long-run progression).
   planStart: ISODate
   notificationsEnabled: boolean
+  // First-run flow. Missing means done (data from before onboarding existed).
+  // start: welcome screen; habits: name + habit picker; tour: guided tour.
+  onboarding?: Onboarding
 }
+
+export type Onboarding = 'start' | 'habits' | 'tour' | 'done'
 
 export interface AppData {
   version: 1
