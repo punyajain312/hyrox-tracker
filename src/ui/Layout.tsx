@@ -1,7 +1,7 @@
 import { BarChart3, CalendarDays, Dumbbell, Flame, Footprints, Home, ListChecks, Settings as Cog, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { formatShort, today } from '../lib/dates'
-import { currentStreak } from '../lib/logic'
+import { currentStreak, trainingOn } from '../lib/logic'
 import { usePath } from '../lib/router'
 import { useData, useSaveError } from '../lib/store'
 import { ConfirmHost, cx, Toaster } from './index'
@@ -21,9 +21,12 @@ export const NAV: { to: string; label: string; icon: LucideIcon }[] = [
 
 const isActive = (to: string, path: string) => (to === '/' ? path === '/' || path.startsWith('/journal') : path.startsWith(to))
 
+const TRAINING_TABS = ['/workouts', '/running']
+
 export function Layout({ children }: { children: ReactNode }) {
   const path = usePath()
   const data = useData()
+  const nav = trainingOn(data) ? NAV : NAV.filter((n) => !TRAINING_TABS.includes(n.to))
   const saveError = useSaveError()
   const streak = currentStreak(data)
   const attention = useSyncAttention()
@@ -39,7 +42,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <span className="text-[17px] font-semibold tracking-tight">Stride</span>
         </a>
         <nav aria-label="Main" className="flex flex-col gap-0.5">
-          {NAV.map(({ to, label, icon: Icon }) => {
+          {nav.map(({ to, label, icon: Icon }) => {
             const on = isActive(to, path)
             return (
               <a
@@ -73,8 +76,8 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* Phone bottom bar */}
       <nav aria-label="Main" className={cx('fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden', fullScreen && 'hidden')}>
-        <div className="mx-auto grid max-w-xl grid-cols-7">
-          {NAV.map(({ to, label, icon: Icon }) => {
+        <div className={cx('mx-auto grid max-w-xl', nav.length === 7 ? 'grid-cols-7' : 'grid-cols-5')}>
+          {nav.map(({ to, label, icon: Icon }) => {
             const on = isActive(to, path)
             return (
               <a key={to} href={'#' + to} aria-current={on ? 'page' : undefined} className={cx('relative flex h-[60px] min-w-0 flex-col items-center justify-center gap-1 text-[9.5px] font-medium min-[360px]:text-[10.5px]', on ? 'text-text' : 'text-faint')}>

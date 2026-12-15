@@ -16,6 +16,7 @@ export const CATEGORIES: { id: HabitCategory; label: string }[] = [
 
 export interface HabitTemplate {
   id: string
+  training?: true // needs workouts and running switched on
   name: string
   icon: string // a key of HABIT_ICONS
   category: HabitCategory
@@ -51,8 +52,8 @@ export const HABIT_TEMPLATES: HabitTemplate[] = [
   { id: 'skincare-am', name: 'Morning skincare', icon: 'sparkles', category: 'health' },
   { id: 'skincare-pm', name: 'Night skincare', icon: 'gem', category: 'health' },
   // Fitness
-  { id: 'workout-plan', name: 'Follow my workout plan', icon: 'dumbbell', category: 'fitness', schedule: 'plan-gym', link: 'workout', note: 'Completes itself when the day’s gym sessions are finished.' },
-  { id: 'run-plan', name: 'Complete my running session', icon: 'footprints', category: 'fitness', schedule: 'plan-run', link: 'run', note: 'Completes itself when you log the day’s run.' },
+  { id: 'workout-plan', name: 'Follow my workout plan', icon: 'dumbbell', category: 'fitness', training: true, schedule: 'plan-gym', link: 'workout', note: 'Completes itself when the day’s gym sessions are finished.' },
+  { id: 'run-plan', name: 'Complete my running session', icon: 'footprints', category: 'fitness', training: true, schedule: 'plan-run', link: 'run', note: 'Completes itself when you log the day’s run.' },
   { id: 'workout-45', name: 'Workout: 45 minutes', icon: 'dumbbell', category: 'fitness' },
   { id: 'outdoor-45', name: 'Outdoor workout: 45 minutes', icon: 'trees', category: 'fitness' },
   { id: 'move-20', name: 'Move for 20 minutes', icon: 'zap', category: 'fitness' },
@@ -82,6 +83,7 @@ export const HABIT_TEMPLATES: HabitTemplate[] = [
 
 export interface Routine {
   id: string
+  training?: true
   name: string
   tagline: string
   habits: string[] // template ids
@@ -123,9 +125,16 @@ export const ROUTINES: Routine[] = [
   },
   {
     id: 'athlete',
+    training: true,
     name: 'Hybrid athlete',
     tagline: 'Train like you race: gym, runs and recovery.',
     habits: ['workout-plan', 'run-plan', 'protein', 'mobility', 'steps', 'water', 'sleep-8'],
+  },
+  {
+    id: 'fit',
+    name: 'Fit and healthy',
+    tagline: 'Move every day, eat well, sleep well.',
+    habits: ['workout-45', 'steps', 'protein', 'water', 'no-sugar', 'sleep-8'],
   },
 ]
 
@@ -208,5 +217,6 @@ const MORNING = DEFAULT_REMINDERS.find((r) => r.id === 'r-morning')!
 // refers to them. Mutates `d`.
 export function cleanStart(d: AppData): void {
   d.habits = []
+  d.settings.training = false
   d.reminders = d.reminders.filter((r) => !(r.id === MORNING.id && r.label === MORNING.label))
 }

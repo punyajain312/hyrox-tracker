@@ -14,6 +14,7 @@ import {
   planWeek,
   runsOn,
   sessionState,
+  trainingOn,
   sessionsFor,
   workoutFor,
   type SessionState,
@@ -55,7 +56,7 @@ export default function Home(_props: PageProps) {
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <Hero className="order-1 lg:order-none" done={view.c.done} total={view.c.total} pct={view.c.pct} streak={view.streak} weekPct={view.week.pct ?? 0} weekTotal={view.week.judged} />
-          <Training className="order-3 lg:order-none" data={data} date={date} sessions={view.sessions} />
+          {trainingOn(data) && <Training className="order-3 lg:order-none" data={data} date={date} sessions={view.sessions} />}
           <PartnerStrip className="order-3 lg:order-none" />
           <section className="order-4 lg:order-none">
             <div className="mb-2.5 flex items-center justify-between gap-3">
@@ -295,6 +296,7 @@ function QuickActions({ data, date, sessions, className }: { data: AppData; date
           </span>
           Check off
         </button>
+        {trainingOn(data) && (<>
         <a href={workoutHref} className={tile} title={firstGym ? `Start ${firstGym.title}` : 'Open workouts'}>
           <span className={dot}>
             <Dumbbell className="size-5 text-workout" aria-hidden />
@@ -307,6 +309,7 @@ function QuickActions({ data, date, sessions, className }: { data: AppData; date
           </span>
           Run
         </a>
+        </>)}
         <a href={`#/journal/${date}`} className={tile} title="Write today's journal">
           <span className={dot}>
             <PenLine className="size-5 text-text" aria-hidden />
@@ -393,6 +396,7 @@ function shortPlan(data: AppData, d: ISODate): string {
 
 function WeekStrip({ data, date, className }: { data: AppData; date: ISODate; className?: string }) {
   const days = useMemo(() => weekDates(date).map((d) => ({ d, cal: calendarDay(data, d, date), short: shortPlan(data, d) })), [data, date])
+  const training = trainingOn(data)
   return (
     <section className={className}>
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -418,11 +422,11 @@ function WeekStrip({ data, date, className }: { data: AppData; date: ISODate; cl
                 aria-label={`${formatLong(d)}: ${plan?.label || short}${status ? `, ${status}` : ''}`}
                 aria-current={isToday ? 'date' : undefined}
                 title={plan?.label || short}
-                className={cx('flex min-h-[92px] flex-col items-center gap-1 rounded-xl px-0.5 py-2 transition-colors hover:bg-surface2', isToday && 'bg-surface2 ring-1 ring-inset ring-faint/40')}
+                className={cx('flex flex-col items-center', training ? 'min-h-[92px]' : 'min-h-[72px]', ' gap-1 rounded-xl px-0.5 py-2 transition-colors hover:bg-surface2', isToday && 'bg-surface2 ring-1 ring-inset ring-faint/40')}
               >
                 <span className={cx('text-[11px]', isToday ? 'text-text' : 'text-faint')}>{WEEKDAYS_SHORT[i]}</span>
                 <span className={cx('text-[15px] font-semibold tabular-nums', cal.future ? 'text-muted' : 'text-text')}>{fromISO(d).getDate()}</span>
-                <span className={cx('text-center text-[10.5px] leading-tight', short === 'Rest' ? 'text-faint' : 'text-muted')}>{short}</span>
+                {training && <span className={cx('text-center text-[10.5px] leading-tight', short === 'Rest' ? 'text-faint' : 'text-muted')}>{short}</span>}
                 <span className="mt-auto flex h-1.5 items-center gap-1" aria-hidden>
                   {habitDot && <span className={cx('size-1.5 rounded-full', habitDot)} />}
                   {workDot && <span className={cx('size-1.5 rounded-full', workDot)} />}
@@ -435,7 +439,7 @@ function WeekStrip({ data, date, className }: { data: AppData; date: ISODate; cl
           <Legend className="bg-done">Habits done</Legend>
           <Legend className="bg-remind">Partial</Legend>
           <Legend className="bg-miss">Missed</Legend>
-          <Legend className="bg-workout">Trained</Legend>
+          {training && <Legend className="bg-workout">Trained</Legend>}
         </div>
       </Card>
     </section>

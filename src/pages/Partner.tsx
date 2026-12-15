@@ -1,9 +1,9 @@
 // Doubles partner: link with your HYROX partner and see each other's week.
-import { BellRing, Check, Copy, Dumbbell, Flame, Footprints, Hand, ListChecks, Lock, RefreshCw, Share2, Unlink, UsersRound, type LucideIcon } from 'lucide-react'
+import { BellRing, CalendarCheck, Check, Copy, Dumbbell, Flame, Footprints, Hand, ListChecks, Lock, RefreshCw, Share2, Unlink, UsersRound, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import type { PageProps } from '../App'
 import { formatDuration, formatShort, today, WEEKDAYS_SHORT } from '../lib/dates'
-import type { SessionState } from '../lib/logic'
+import { trainingOn, type SessionState } from '../lib/logic'
 import { buildShare, createInvite, joinPartner, partnerName, refreshPartner, sendCheer, unlinkPartner, usePartner, type Cheer, type PartnerShare, type ShareDay } from '../lib/partner'
 import { toast, useData } from '../lib/store'
 import { useSyncStatus } from '../lib/sync'
@@ -51,7 +51,7 @@ const STATE_DOT: Record<SessionState, string> = {
   upcoming: 'border-2 border-line',
 }
 
-function WeekRow({ label, tone, days, todayIso }: { label: string; tone: 'you' | 'partner'; days: ShareDay[]; todayIso: ISODateLike }) {
+function WeekRow({ label, tone, days, todayIso, training }: { label: string; tone: 'you' | 'partner'; days: ShareDay[]; todayIso: ISODateLike; training: boolean }) {
   return (
     <div className="contents">
       <div className="flex items-center gap-2 pr-1">
@@ -59,9 +59,19 @@ function WeekRow({ label, tone, days, todayIso }: { label: string; tone: 'you' |
       </div>
       {days.map((d) => (
         <div key={d.date} className={cx('flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl py-1.5', d.date === todayIso && 'bg-surface2')}>
-          <div className="flex min-h-2.5 flex-wrap justify-center gap-1">
-            {d.sessions.length ? d.sessions.map((s, i) => <span key={i} title={`${s.title}: ${s.state}`} className={cx('size-2.5 rounded-full', STATE_DOT[s.state])} />) : <span className="h-[2px] w-2.5 rounded bg-line" title="Rest" />}
-          </div>
+          {training ? (
+            <div className="flex min-h-2.5 flex-wrap justify-center gap-1">
+              {d.sessions.length ? d.sessions.map((s, i) => <span key={i} title={`${s.title}: ${s.state}`} className={cx('size-2.5 rounded-full', STATE_DOT[s.state])} />) : <span className="h-[2px] w-2.5 rounded bg-line" title="Rest" />}
+            </div>
+          ) : (
+            <span
+              className={cx(
+                'size-3 rounded-full',
+                d.habitPct == null ? 'border-2 border-line' : d.habitPct >= 80 ? 'bg-done shadow-[0_0_8px_rgb(var(--done)/0.8)]' : d.habitPct > 0 ? 'bg-remind' : 'bg-miss/70',
+              )}
+              aria-hidden
+            />
+          )}
           <span className="text-[10.5px] tabular-nums text-faint">{d.habitPct == null ? '' : `${d.habitPct}%`}</span>
         </div>
       ))}
@@ -82,6 +92,8 @@ function Stat({ icon: Icon, label, you, them }: { icon: LucideIcon; label: strin
     </div>
   )
 }
+
+const weekText = (s: PartnerShare) => (s.habitsWeek ? (s.habitsWeek.total ? `${Math.round((s.habitsWeek.done / s.habitsWeek.total) * 100)}%` : '–') : '–')
 
 const EFFORT = (rpe: number | null) => (rpe == null ? 'not rated' : rpe <= 3 ? 'easy' : rpe <= 5 ? 'steady' : rpe <= 7 ? 'hard' : rpe <= 8 ? 'very hard' : 'all out')
 
@@ -131,7 +143,7 @@ export default function Partner(_props: PageProps) {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Doubles partner" subtitle="Train together for race day" backTo="/workouts" />
+      <PageHeader title="Partner" subtitle="Keep each other on track" backTo="/" />
       {!signedIn ? <NeedsAccount you={you} /> : p.partner ? <Linked you={you} /> : <NotLinked you={you} />}
     </div>
   )
@@ -144,7 +156,7 @@ function NeedsAccount({ you }: { you: string }) {
       <div className="relative">
         <Pair you={you} partner="?" linked={false} />
         <h2 className="mt-5 text-[20px] font-semibold">Partner mode needs an account</h2>
-        <p className="mx-auto mt-2 max-w-sm text-[14.5px] text-muted">Link with your Doubles partner to see each other’s training week, streaks and HYROX sessions, and send a high five when they finish.</p>
+        <p className="mx-auto mt-2 max-w-sm text-[14.5px] text-muted">Link with a friend to see each other’s streaks and habit progress, and send a high five when they are on a roll.</p>
         <a href="#/account" className="mt-5 inline-flex h-12 items-center justify-center rounded-xl bg-done px-6 text-base font-semibold text-[#04170f] shadow-[0_10px_36px_-10px_rgb(var(--done)/0.8)]">
           Create an account
         </a>
@@ -154,11 +166,17 @@ function NeedsAccount({ you }: { you: string }) {
 }
 
 function WhatIsShared() {
+  const training = trainingOn(useData())
+  const items = [
+    'Your name and streak',
+    'How many habits you have done today and this week (not which ones)',
+    ...(training ? ['Your training week: sessions done, missed and planned', 'Running distance this week and your last run', 'Your last HYROX session: rounds, time and how hard it felt'] : []),
+  ]
   return (
     <Section title="What your partner sees">
       <Card className="p-4">
         <ul className="space-y-2 text-[14px]">
-          {['Your name and streak', 'How many habits you have done today (not which ones)', 'Your training week: sessions done, missed and planned', 'Running distance this week and your last run', 'Your last HYROX session: rounds, time and how hard it felt'].map((x) => (
+          {items.map((x) => (
             <li key={x} className="flex gap-2.5">
               <Check className="mt-0.5 size-4 shrink-0 text-done" aria-hidden />
               {x}
@@ -198,7 +216,7 @@ function NotLinked({ you }: { you: string }) {
     setError(null)
     try {
       await joinPartner(code)
-      toast('You are linked. Train hard together!', 'success')
+      toast('You are linked. Keep each other going!', 'success')
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -206,7 +224,7 @@ function NotLinked({ you }: { you: string }) {
     }
   }
   const link = `${location.origin}${location.pathname}#/partner`
-  const shareText = p.invite ? `Be my HYROX Doubles partner on Stride. Open ${link} and enter code ${p.invite.code}` : ''
+  const shareText = p.invite ? `Be my accountability partner on Stride. Open ${link} and enter code ${p.invite.code}` : ''
   const share = async () => {
     if (!p.invite) return
     if (navigator.share) {
@@ -235,7 +253,7 @@ function NotLinked({ you }: { you: string }) {
         <div className="relative">
           <Pair you={you} partner="?" linked={false} />
           <h2 className="mt-5 text-[20px] font-semibold">Link with your partner</h2>
-          <p className="mx-auto mt-2 max-w-sm text-[14.5px] text-muted">One of you creates a code, the other enters it. Then you both see each other’s week.</p>
+          <p className="mx-auto mt-2 max-w-sm text-[14.5px] text-muted">One of you creates a code, the other enters it. Then you both see each other’s streaks and progress.</p>
 
           {p.invite ? (
             <div className="mt-5">
@@ -325,6 +343,9 @@ function Linked({ you }: { you: string }) {
   }
   // Their summary is for their "today"; if it is from an earlier week, its week grid is stale.
   const theirWeek = theirs && theirs.week[0]?.date === mine.week[0].date ? theirs.week : null
+  // Summaries from before the training switch have no flag: they trained.
+  const theirTraining = Boolean(theirs) && theirs!.training !== false
+  const anyTraining = Boolean(mine.training) || theirTraining
 
   return (
     <>
@@ -359,8 +380,9 @@ function Linked({ you }: { you: string }) {
           <div className="divide-y divide-line">
             <Stat icon={Flame} label="Streak" you={`${mine.streak} d`} them={theirs ? `${theirs.streak} d` : '–'} />
             <Stat icon={ListChecks} label="Habits today" you={`${mine.habitsToday.done}/${mine.habitsToday.total}`} them={theirs && theirs.today === now ? `${theirs.habitsToday.done}/${theirs.habitsToday.total}` : '–'} />
-            <Stat icon={Dumbbell} label="Sessions" you={`${mine.sessions.done}/${mine.sessions.planned}`} them={theirWeek ? `${theirs!.sessions.done}/${theirs!.sessions.planned}` : '–'} />
-            <Stat icon={Footprints} label="Running" you={distance(mine.runKm, data.settings, 1)} them={theirWeek ? distance(theirs!.runKm, data.settings, 1) : '–'} />
+            <Stat icon={CalendarCheck} label="Habits this week" you={weekText(mine)} them={theirWeek ? weekText(theirs!) : '–'} />
+            {anyTraining && <Stat icon={Dumbbell} label="Sessions" you={mine.training ? `${mine.sessions.done}/${mine.sessions.planned}` : '–'} them={theirWeek && theirTraining ? `${theirs!.sessions.done}/${theirs!.sessions.planned}` : '–'} />}
+            {anyTraining && <Stat icon={Footprints} label="Running" you={mine.training ? distance(mine.runKm, data.settings, 1) : '–'} them={theirWeek && theirTraining ? distance(theirs!.runKm, data.settings, 1) : '–'} />}
           </div>
         </Card>
 
@@ -372,9 +394,9 @@ function Linked({ you }: { you: string }) {
                 {d.slice(0, 2)}
               </span>
             ))}
-            <WeekRow label={you} tone="you" days={mine.week} todayIso={now} />
+            <WeekRow label={you} tone="you" days={mine.week} todayIso={now} training={Boolean(mine.training)} />
             {theirWeek ? (
-              <WeekRow label={name} tone="partner" days={theirWeek} todayIso={now} />
+              <WeekRow label={name} tone="partner" days={theirWeek} todayIso={now} training={theirTraining} />
             ) : (
               <>
                 <Avatar name={name} tone="partner" />
@@ -383,15 +405,18 @@ function Linked({ you }: { you: string }) {
             )}
           </div>
           <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-faint">
+            {anyTraining && (<>
             <span className="flex items-center gap-1"><span className={cx('size-2 rounded-full', STATE_DOT.done)} />Done</span>
             <span className="flex items-center gap-1"><span className={cx('size-2 rounded-full', STATE_DOT.todo)} />Today</span>
             <span className="flex items-center gap-1"><span className={cx('size-2 rounded-full', STATE_DOT.missed)} />Missed</span>
             <span className="flex items-center gap-1"><span className={cx('size-2 rounded-full', STATE_DOT.upcoming)} />Planned</span>
-            <span>% = habits</span>
+            </>)}
+            <span>% = habits done that day</span>
           </div>
         </Card>
       </Section>
 
+      {anyTraining && (
       <Section title="Last HYROX session">
         <div className="grid grid-cols-2 gap-3">
           <HyroxCard who={you} tone="you" h={mine.hyrox} />
@@ -403,6 +428,7 @@ function Linked({ you }: { you: string }) {
           </p>
         )}
       </Section>
+      )}
 
       {p.cheers.length > 0 && (
         <Section title="Cheers">

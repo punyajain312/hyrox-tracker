@@ -80,3 +80,22 @@ describe('clean start on sign-up', () => {
     expect(isUntouched(own)).toBe(false)
   })
 })
+
+describe('habits first', () => {
+  it('starts new users with training off, keeps it on for existing data', async () => {
+    const { trainingOn, sessionsFor } = await import('./logic')
+    const { buildShare } = await import('./partner')
+    const old = withBuiltIns()
+    expect(trainingOn(old)).toBe(true) // no flag: data from before the switch
+    expect(sessionsFor(old, '2026-12-15').length).toBeGreaterThan(0)
+
+    const fresh = withBuiltIns()
+    cleanStart(fresh)
+    expect(trainingOn(fresh)).toBe(false)
+    expect(sessionsFor(fresh, '2026-12-15')).toEqual([])
+    const share = buildShare(fresh, '2026-12-15')
+    expect(share.training).toBe(false)
+    expect(share.sessions).toEqual({ done: 0, planned: 0 })
+    expect(share.habitsWeek).toEqual({ done: 0, total: 0 })
+  })
+})

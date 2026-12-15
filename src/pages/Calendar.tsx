@@ -2,7 +2,7 @@ import { BookOpen, ChevronLeft, ChevronRight, Droplets, Footprints, Moon, Notebo
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { PageProps } from '../App'
 import { addDays, addMonths, daysInMonth, formatDuration, formatLong, fromISO, monthDates, monthLabel, startOfMonth, toISO, today, WEEKDAYS_SHORT, weekdayOf } from '../lib/dates'
-import { calendarDay, completionOver, firstDay, habitKey, habitsFor, kmBetween, longRunKm, paceSecPerKm, runsOn, sessionState, sessionsFor, workoutsOn, type CalendarDay } from '../lib/logic'
+import { trainingOn, calendarDay, completionOver, firstDay, habitKey, habitsFor, kmBetween, longRunKm, paceSecPerKm, runsOn, sessionState, sessionsFor, workoutsOn, type CalendarDay } from '../lib/logic'
 import { navigate, useQuery } from '../lib/router'
 import { actions, useData } from '../lib/store'
 import type { AppData, ISODate, RunLog, SessionTemplate } from '../lib/types'
@@ -165,12 +165,14 @@ function DayCell({ day, isToday, onOpen }: { day: Cell; isToday: boolean; onOpen
 }
 
 function Legend({ className }: { className?: string }) {
-  const target = useData().settings.dailyTargetPct
+  const d = useData()
+  const target = d.settings.dailyTargetPct
+  const training = trainingOn(d)
   const items: [ReactNode, string][] = [
     [<span className="size-3.5 rounded-[5px] border border-done/40 bg-done/20" />, target >= 100 ? 'Completed habits' : `Completed habits (${target}%+)`],
-    [<span className="size-2 rounded-full bg-workout" />, 'Completed workout'],
+    ...(training ? ([[<span className="size-2 rounded-full bg-workout" />, 'Completed workout']] as [ReactNode, string][]) : []),
     [<span className="size-3.5 rounded-[5px] border border-remind/35 bg-remind/15" />, 'Partially completed'],
-    [<span className="h-1 w-3 rounded-full bg-rest" />, 'Rest day'],
+    ...(training ? ([[<span className="h-1 w-3 rounded-full bg-rest" />, 'Rest day']] as [ReactNode, string][]) : []),
     [
       <span className="flex items-center gap-1">
         <span className="size-3.5 rounded-[5px] border border-miss/35 bg-miss/15" />

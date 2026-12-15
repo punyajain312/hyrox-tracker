@@ -146,6 +146,7 @@ export async function initStore(): Promise<void> {
     // A brand-new install opens on the welcome screen.
     if (raw == null) {
       data.settings.onboarding = 'start'
+      data.settings.training = false // a habit tracker first; training is opt-in
       report('onboarding_start')
     }
     load = { status: 'ready', backend }

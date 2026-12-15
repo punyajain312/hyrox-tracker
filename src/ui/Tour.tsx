@@ -2,24 +2,28 @@
 // turn, lights up its tab, and explains it in a card above the tab bar.
 // Shown while settings.onboarding is 'tour'; replayable from Settings.
 import { ArrowRight, BarChart3, CalendarDays, Check, Dumbbell, Footprints, Home, ListChecks, Settings as Cog, Sparkles, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { trainingOn } from '../lib/logic'
 import { navigate } from '../lib/router'
 import { actions, useData } from '../lib/store'
 import { Button, cx } from './index'
 
-const STEPS: { to: string; title: string; text: string; icon: LucideIcon }[] = [
-  { to: '/', title: 'Home', icon: Home, text: 'Your day at a glance. The ring fills as you tick habits, with today’s training, water and sleep underneath.' },
+type Step = { to: string; title: string; text: string; icon: LucideIcon; training?: true }
+
+const ALL_STEPS: Step[] = [
+  { to: '/', title: 'Home', icon: Home, text: 'Your day at a glance. The ring fills as you tick habits, with water, sleep and your week underneath.' },
   { to: '/habits', title: 'Habits', icon: ListChecks, text: 'Tick habits off and watch your streaks grow. Add more any time, from templates or your own.' },
-  { to: '/workouts', title: 'Workouts', icon: Dumbbell, text: 'Your training week. Open a day to start the session; HYROX rounds have a built-in timer. Plan and Race prep live here too.' },
-  { to: '/running', title: 'Running', icon: Footprints, text: 'Log a run with distance and time. Pace, weekly totals and personal bests are worked out for you.' },
+  { to: '/workouts', title: 'Workouts', icon: Dumbbell, training: true, text: 'Your training week. Open a day to start the session; HYROX rounds have a built-in timer. Plan and Race prep live here too.' },
+  { to: '/running', title: 'Running', icon: Footprints, training: true, text: 'Log a run with distance and time. Pace, weekly totals and personal bests are worked out for you.' },
   { to: '/analytics', title: 'Analytics', icon: BarChart3, text: 'Your weekly report, habit consistency, training trends and the badges you earn along the way.' },
   { to: '/calendar', title: 'Calendar', icon: CalendarDays, text: 'Every day coloured by how it went. Tap a day to see it or fill in what you missed.' },
-  { to: '/settings', title: 'Settings', icon: Cog, text: 'Profile, goals, training plan, reminders and your account. You can replay this tour from here.' },
+  { to: '/settings', title: 'Settings', icon: Cog, text: 'Profile, goals, reminders, a partner to keep you on track, and your account. Workouts and running can be switched on here. You can replay this tour from here too.' },
 ]
 
 export function Tour() {
   const data = useData()
   const [i, setI] = useState(0)
+  const STEPS = useMemo(() => ALL_STEPS.filter((s) => !s.training || trainingOn(data)), [data])
   const finale = i >= STEPS.length
 
   useEffect(() => {
@@ -33,7 +37,7 @@ export function Tour() {
       navigate(STEPS[i].to, { replace: true })
       window.scrollTo({ top: 0 })
     }
-  }, [i, finale])
+  }, [i, finale, STEPS])
 
   const end = () => {
     actions.setOnboarding('done')
@@ -59,10 +63,17 @@ export function Tour() {
               <Sparkles className="mt-0.5 size-4 shrink-0 text-done" aria-hidden />
               {habits ? `Tick your ${habits} ${habits === 1 ? 'habit' : 'habits'} on Home as you go through the day.` : 'Add your first habit from the Habits page when you are ready.'}
             </li>
-            <li className="flex gap-2.5">
-              <Sparkles className="mt-0.5 size-4 shrink-0 text-done" aria-hidden />
-              Start today’s training from Workouts.
-            </li>
+            {trainingOn(data) ? (
+              <li className="flex gap-2.5">
+                <Sparkles className="mt-0.5 size-4 shrink-0 text-done" aria-hidden />
+                Start today’s training from Workouts.
+              </li>
+            ) : (
+              <li className="flex gap-2.5">
+                <Sparkles className="mt-0.5 size-4 shrink-0 text-done" aria-hidden />
+                Invite a friend as your partner to keep each other on track.
+              </li>
+            )}
             <li className="flex gap-2.5">
               <Sparkles className="mt-0.5 size-4 shrink-0 text-done" aria-hidden />
               Replay this tour any time from Settings.

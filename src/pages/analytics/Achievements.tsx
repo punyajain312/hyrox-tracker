@@ -3,7 +3,7 @@
 import { Lock } from 'lucide-react'
 import { useMemo } from 'react'
 import { today } from '../../lib/dates'
-import { ACHIEVEMENTS } from '../../lib/logic'
+import { ACHIEVEMENTS, trainingOn } from '../../lib/logic'
 import type { AppData } from '../../lib/types'
 import * as units from '../../lib/units'
 import { Badge, cx, ProgressBar, Section } from '../../ui'
@@ -15,7 +15,7 @@ export function Achievements({ data }: { data: AppData }) {
   const now = today()
   const items = useMemo(() => {
     const fmtKm = (km: number) => units.distance(km, data.settings, 1)
-    return ACHIEVEMENTS.map((a) => {
+    return ACHIEVEMENTS.filter((a) => !a.training || trainingOn(data)).map((a) => {
       const date = data.achievements[a.id] as string | undefined
       // Recorded on the change that earned it; a restored backup may not have
       // recorded it yet, so check the rule too.

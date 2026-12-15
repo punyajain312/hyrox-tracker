@@ -49,9 +49,9 @@ export function AppMark() {
 }
 
 const BENEFITS: [LucideIcon, string, string][] = [
-  [Cloud, 'Backed up automatically', 'Every tick, set and run saved to your account.'],
+  [Cloud, 'Backed up automatically', 'Every habit, streak and note saved to your account.'],
   [MonitorSmartphone, 'Same data on every device', 'Sign in on your laptop and it is all there.'],
-  [WifiOff, 'Works offline too', 'Log at the gym with no signal; it syncs later.'],
+  [WifiOff, 'Works offline too', 'Tick habits with no signal; it syncs later.'],
 ]
 
 function IconInput({ icon: Icon, trailing, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { icon: LucideIcon; trailing?: React.ReactNode }) {
@@ -125,7 +125,11 @@ function Welcome({ status, firstRun = false }: { status: SyncStatus; firstRun?: 
         toast('Account created. Let’s set you up.', 'success', 4500)
       } else {
         // An existing account: no setup, unless it is still mid-setup elsewhere.
-        if (getData().settings.onboarding === 'start') actions.setOnboarding('done')
+        // (An account from before setup existed has neither flag: it had training on.)
+        if (getData().settings.onboarding === 'start') {
+          actions.setOnboarding('done')
+          actions.updateSettings({ training: true })
+        }
         if (firstRun) navigate('/', { replace: true })
         toast(r.downloaded ? 'Signed in. Your data from your other devices is here.' : 'You are all set. Everything is backed up.', 'success', 4500)
       }
@@ -157,9 +161,9 @@ function Welcome({ status, firstRun = false }: { status: SyncStatus; firstRun?: 
           <AppMark />
         </div>
         <h1 className="mt-8 text-center text-[32px] font-semibold leading-[1.1] tracking-tight">
-          Your training,
+          Build habits
           <br />
-          everywhere.
+          that stick.
         </h1>
 
         <ul className="mt-8 space-y-4">

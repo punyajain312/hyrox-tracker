@@ -35,7 +35,12 @@ export const workoutKey = (date: ISODate, templateId: string) => `${date}|${temp
 
 // ---------------------------------------------------------------- sessions
 
+// Workouts and running are switched on (Settings). When off, no day has any
+// sessions, so every training feature quietly drops out.
+export const trainingOn = (data: AppData) => data.settings.training !== false
+
 export function sessionsFor(data: AppData, date: ISODate): SessionTemplate[] {
+  if (!trainingOn(data)) return []
   const plan = data.week[weekdayOf(date)]
   return (plan?.sessionIds ?? [])
     .map((id) => data.templates.find((t) => t.id === id))
@@ -470,6 +475,7 @@ export interface Achievement {
   description: string
   icon: string // a key of HABIT_ICONS
   earned: (data: AppData) => boolean
+  training?: true // shown only with workouts and running on
 }
 
 function hasCompleteTrainingWeek(data: AppData): boolean {
@@ -488,13 +494,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'streak3', title: '3-day streak', description: 'Hit your daily target 3 days in a row.', icon: 'flame', earned: (d) => longestStreak(d) >= 3 },
   { id: 'streak7', title: '7-day streak', description: 'A full week of consistency.', icon: 'flame', earned: (d) => longestStreak(d) >= 7 },
   { id: 'streak30', title: '30-day streak', description: 'A month without breaking the chain.', icon: 'trophy', earned: (d) => longestStreak(d) >= 30 },
-  { id: 'run5k', title: 'First 5 km', description: 'Log a run of 5 km or more.', icon: 'footprints', earned: (d) => d.runs.some((r) => r.distanceKm >= 5) },
-  { id: 'run10k', title: 'First 10 km', description: 'Log a run of 10 km or more.', icon: 'footprints', earned: (d) => d.runs.some((r) => r.distanceKm >= 10) },
-  { id: 'gym10', title: '10 gym sessions', description: 'Complete 10 gym, HYROX or mobility sessions.', icon: 'dumbbell', earned: (d) => gymSessionsDone(d).length >= 10 },
-  { id: 'km50', title: '50 km total', description: 'Run 50 km in all.', icon: 'route', earned: (d) => totalKm(d) >= 50 },
-  { id: 'km100', title: '100 km total', description: 'Run 100 km in all.', icon: 'route', earned: (d) => totalKm(d) >= 100 },
-  { id: 'hyrox1', title: 'First HYROX conditioning', description: 'Finish a HYROX conditioning session.', icon: 'zap', earned: (d) => completedWorkouts(d).some((w) => w.kind === 'hyrox') },
-  { id: 'week', title: 'Complete training week', description: 'Finish every scheduled session in one Monday-to-Sunday week.', icon: 'calendar-check', earned: hasCompleteTrainingWeek },
+  { id: 'ticks100', title: '100 check-offs', description: 'Complete habits 100 times.', icon: 'sparkles', earned: (d) => Object.values(d.habitLogs).filter((l) => l.done).length >= 100 },
+  { id: 'run5k', title: 'First 5 km', description: 'Log a run of 5 km or more.', icon: 'footprints', earned: (d) => d.runs.some((r) => r.distanceKm >= 5), training: true },
+  { id: 'run10k', title: 'First 10 km', description: 'Log a run of 10 km or more.', icon: 'footprints', earned: (d) => d.runs.some((r) => r.distanceKm >= 10), training: true },
+  { id: 'gym10', title: '10 gym sessions', description: 'Complete 10 gym, HYROX or mobility sessions.', icon: 'dumbbell', earned: (d) => gymSessionsDone(d).length >= 10, training: true },
+  { id: 'km50', title: '50 km total', description: 'Run 50 km in all.', icon: 'route', earned: (d) => totalKm(d) >= 50, training: true },
+  { id: 'km100', title: '100 km total', description: 'Run 100 km in all.', icon: 'route', earned: (d) => totalKm(d) >= 100, training: true },
+  { id: 'hyrox1', title: 'First HYROX conditioning', description: 'Finish a HYROX conditioning session.', icon: 'zap', earned: (d) => completedWorkouts(d).some((w) => w.kind === 'hyrox'), training: true },
+  { id: 'week', title: 'Complete training week', description: 'Finish every scheduled session in one Monday-to-Sunday week.', icon: 'calendar-check', earned: hasCompleteTrainingWeek, training: true },
   { id: 'journal7', title: 'Reflective week', description: 'Write 7 journal entries.', icon: 'pen', earned: (d) => Object.keys(d.journal).length >= 7 },
 ]
 

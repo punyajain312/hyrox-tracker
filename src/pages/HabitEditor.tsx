@@ -6,6 +6,7 @@ import { actions, toast, useData } from '../lib/store'
 import type { Habit, HabitLink, HabitSchedule, Weekday } from '../lib/types'
 import { Badge, Button, Card, DayPicker, Field, Input, NumberStepper, PageHeader, Segmented, Textarea, confirm, cx } from '../ui'
 import { HABIT_ICONS, HabitIcon } from '../ui/icons'
+import { trainingOn } from '../lib/logic'
 import { LINKS, NotFound, linkInfo, scheduleSummary } from './home/habitHelpers'
 
 type SchedType = HabitSchedule['type']
@@ -254,7 +255,7 @@ function EditorForm({ initial }: { initial?: Habit }) {
           <Card className="p-5">
             <Group label="Auto-complete" hint="Tick this habit for you from what you already log.">
               <div role="radiogroup" aria-label="Auto-complete" className="-mx-2 flex flex-col">
-                {LINKS.map((l: HabitLink) => {
+                {LINKS.filter((l) => trainingOn(data) || (l !== 'workout' && l !== 'run') || draft.link === l).map((l: HabitLink) => {
                   const on = draft.link === l
                   const info = linkInfo(l, data.settings)
                   return (

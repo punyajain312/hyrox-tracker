@@ -11,7 +11,7 @@ export function PartnerStrip({ className }: { className?: string }) {
   const s = p.partner.share
   const fresh = s && s.today === today()
   const parts = s
-    ? [`${s.sessions.done}/${s.sessions.planned} sessions`, `${s.streak}-day streak`, fresh ? `${s.habitsToday.done}/${s.habitsToday.total} habits today` : null].filter(Boolean)
+    ? [`${s.streak}-day streak`, fresh ? `${s.habitsToday.done}/${s.habitsToday.total} habits today` : null, s.training !== false && s.sessions.planned ? `${s.sessions.done}/${s.sessions.planned} sessions` : null].filter(Boolean)
     : ['waiting for their app to share']
   return (
     <a href="#/partner" className={cx('card flex items-center gap-3 p-3.5 transition-colors hover:border-faint/60 active:scale-[.995]', className)}>

@@ -1,12 +1,12 @@
-import { Bell, CalendarRange, ChevronRight, Compass, HardDrive, ListChecks, Sparkles, SunMoon, Target, UserRound, UsersRound } from 'lucide-react'
+import { Bell, CalendarRange, ChevronRight, Compass, Dumbbell, HardDrive, ListChecks, Sparkles, SunMoon, Target, UserRound, UsersRound } from 'lucide-react'
 import { useMemo } from 'react'
 import type { PageProps } from '../App'
 import { formatLong, startOfWeek, today, WEEKDAYS_SHORT, weekdayOf } from '../lib/dates'
-import { longRunKm, monthKm, planWeek, weekKm } from '../lib/logic'
-import { actions, toast, useData } from '../lib/store'
+import { longRunKm, monthKm, planWeek, trainingOn, weekKm } from '../lib/logic'
+import { actions, getData, toast, useData } from '../lib/store'
 import type { Settings as SettingsT } from '../lib/types'
 import * as units from '../lib/units'
-import { Button, cx, DateTimeInput, Field, Input, PageHeader, ProgressBar, Segmented } from '../ui'
+import { Button, cx, DateTimeInput, Field, Input, PageHeader, ProgressBar, Segmented, Switch } from '../ui'
 import { DataSection } from './settings/DataSection'
 import { FieldGroup, LinkButton, NumberSetting, SettingsCard, useDraft } from './settings/fields'
 import { RemindersSection } from './settings/RemindersSection'
@@ -45,10 +45,11 @@ export default function Settings({ params }: PageProps) {
 function SettingsHome() {
   const data = useData()
   const s = data.settings
-  const enabled = data.reminders.filter((r) => r.enabled).length
+  const training = trainingOn(data)
+  const enabled = data.reminders.filter((r) => r.enabled && (training || (r.category !== 'gym' && r.category !== 'run'))).length
   const summary: Record<SectionId, string> = {
     profile: s.name ? s.name : 'Add your name',
-    goals: `${s.dailyTargetPct}% a day · ${units.water(s.waterTargetMl)} water · ${units.distance(s.weeklyRunGoalKm, s, 0)} a week`,
+    goals: `${s.dailyTargetPct}% a day · ${units.water(s.waterTargetMl)} water${training ? ` · ${units.distance(s.weeklyRunGoalKm, s, 0)} a week` : ''}`,
     plan: `Week ${planWeek(data, today())} · ${data.week.filter((d) => d.sessionIds.length).length} training days`,
     reminders: !s.notificationsEnabled ? 'Notifications off' : `${enabled} on`,
     appearance: `${s.theme === 'dark' ? 'Dark' : s.theme === 'light' ? 'Light' : 'System'} · ${s.distanceUnit} · ${s.weightUnit}`,
@@ -78,16 +79,35 @@ function SettingsHome() {
       <PageHeader title="Settings" />
       <AccountRow />
       <div className="mt-6 space-y-6">
-        {group(['profile', 'goals', 'plan', 'reminders'])}
+        {group(training ? ['profile', 'goals', 'plan', 'reminders'] : ['profile', 'goals', 'reminders'])}
         {group(['appearance', 'data'])}
+        <div className="card overflow-hidden p-0">
+          <div className="flex min-h-[60px] items-center gap-3.5 px-4 py-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-workout/15 text-workout">
+              <Dumbbell className="size-[18px]" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium">Workouts and running</span>
+              <span className="block text-[13px] text-muted">{training ? 'Training plan, workouts, runs and race prep' : 'Off: Stride is just your habit tracker'}</span>
+            </span>
+            <Switch
+              checked={training}
+              onChange={(v) => {
+                save({ training: v })
+                toast(v ? 'Workouts and Running are back in the tab bar' : 'Training hidden. Your workouts and runs are kept.', 'success')
+              }}
+              label="Workouts and running"
+            />
+          </div>
+        </div>
         <div className="card divide-y divide-line overflow-hidden p-0">
           <a href="#/partner" className="flex min-h-[60px] items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface2/60 active:bg-surface2">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-workout/15 text-workout">
               <UsersRound className="size-[18px]" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-medium">Doubles partner</span>
-              <span className="block truncate text-[13px] text-muted">Share your week with your HYROX partner</span>
+              <span className="block text-[15px] font-medium">Partner</span>
+              <span className="block truncate text-[13px] text-muted">Keep each other on track with a friend</span>
             </span>
             <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
           </a>
@@ -137,7 +157,7 @@ function SectionPage({ id }: { id: SectionId }) {
         {id === 'goals' && (
           <>
             <DailyTargetsCard />
-            <RunningGoalsCard />
+            {trainingOn(getData()) && <RunningGoalsCard />}
           </>
         )}
         {id === 'plan' && <TrainingPlanCard />}

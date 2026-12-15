@@ -192,6 +192,9 @@ export interface Settings {
   // First-run flow. Missing means done (data from before onboarding existed).
   // start: welcome screen; habits: name + habit picker; tour: guided tour.
   onboarding?: Onboarding
+  // Workouts, running and the training plan. Missing means on (data from
+  // before the switch existed); new starts begin with it off: a habit tracker.
+  training?: boolean
 }
 
 export type Onboarding = 'start' | 'habits' | 'tour' | 'done'

@@ -6,7 +6,7 @@
 // data. Needs an account, so it rides on the sync session.
 import { useSyncExternalStore } from 'react'
 import { today, weekDates } from './dates'
-import { completedWorkouts, completion, currentStreak, sessionsFor, sessionState, weekKm, type SessionState } from './logic'
+import { completedWorkouts, completion, completionOver, currentStreak, sessionsFor, sessionState, trainingOn, weekKm, type SessionState } from './logic'
 import { getData, subscribeData, toast } from './store'
 import { apiRequest, getSyncStatus, hasSession } from './sync'
 import { report } from './telemetry'
@@ -25,7 +25,9 @@ export interface PartnerShare {
   name: string
   today: ISODate
   streak: number
+  training?: boolean // has workouts and running switched on
   habitsToday: { done: number; total: number }
+  habitsWeek?: { done: number; total: number } // Monday to today
   week: ShareDay[] // Monday to Sunday of the current week
   sessions: { done: number; planned: number }
   runKm: number
@@ -53,7 +55,9 @@ export function buildShare(data: AppData, now = today()): PartnerShare {
     name: data.settings.name.trim().slice(0, 40),
     today: now,
     streak: currentStreak(data, now),
+    training: trainingOn(data),
     habitsToday: { done: c.done, total: c.total },
+    habitsWeek: (({ done, total }) => ({ done, total }))(completionOver(data, weekDates(now).filter((d) => d <= now))),
     week,
     sessions: { done: all.filter((s) => s.state === 'done').length, planned: all.length },
     runKm: Math.round(weekKm(data, now) * 10) / 10,

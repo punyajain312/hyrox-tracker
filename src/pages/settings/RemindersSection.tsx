@@ -3,7 +3,8 @@ import { Bell, BellRing, Dumbbell, Droplets, Footprints, Info, Moon, PenLine, Pl
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { WEEKDAYS_SHORT } from '../../lib/dates'
 import { notificationPermission, parseTime, requestNotificationPermission, showNotification } from '../../lib/reminders'
-import { actions, toast, uid, update, useData } from '../../lib/store'
+import { trainingOn } from '../../lib/logic'
+import { actions, getData, toast, uid, update, useData } from '../../lib/store'
 import type { Reminder, ReminderCategory } from '../../lib/types'
 import { Button, Card, confirm, cx, DateTimeInput, DayPicker, EmptyState, Field, Input, Section, Select, Sheet, Switch } from '../../ui'
 import { FieldGroup } from './fields'
@@ -45,7 +46,9 @@ export function RemindersSection() {
   const data = useData()
   const [editing, setEditing] = useState<{ reminder: Reminder; isNew: boolean } | null>(null)
   const close = useCallback(() => setEditing(null), [])
-  const list = [...data.reminders].sort((a, b) => (parseTime(a.time) ?? 0) - (parseTime(b.time) ?? 0))
+  // Gym and run reminders only matter with workouts and running switched on.
+  const training = trainingOn(data)
+  const list = [...data.reminders].filter((r) => training || (r.category !== 'gym' && r.category !== 'run')).sort((a, b) => (parseTime(a.time) ?? 0) - (parseTime(b.time) ?? 0))
 
   const add = () =>
     setEditing({
@@ -230,7 +233,7 @@ function ReminderEditor({ initial, isNew, onDone }: { initial: Reminder; isNew: 
           <DateTimeInput type="time" value={r.time} onChange={(v) => v && set({ time: v })} />
         </Field>
         <Field label="Type">
-          <Select value={r.category} onChange={(v) => set({ category: v })} options={CATEGORIES.map(({ value, label }) => ({ value, label }))} />
+          <Select value={r.category} onChange={(v) => set({ category: v })} options={CATEGORIES.filter((c) => trainingOn(getData()) || (c.value !== 'gym' && c.value !== 'run') || c.value === r.category).map(({ value, label }) => ({ value, label }))} />
         </Field>
       </div>
       <FieldGroup label="Days" hint={daysText(r.days)}>

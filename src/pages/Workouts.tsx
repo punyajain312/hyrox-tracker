@@ -220,8 +220,8 @@ export default function Workouts(_props: PageProps) {
               <UsersRound className="size-5" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-medium">Doubles partner</span>
-              <span className="block text-[13px] text-muted">See each other’s week and keep each other on track</span>
+              <span className="block text-[15px] font-medium">Partner</span>
+              <span className="block text-[13px] text-muted">Your HYROX Doubles partner, or any friend: see each other’s week</span>
             </span>
             <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
           </a>

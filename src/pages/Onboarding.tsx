@@ -6,7 +6,8 @@ import { useState } from 'react'
 import { navigate } from '../lib/router'
 import { report } from '../lib/telemetry'
 import { actions, toast, useData } from '../lib/store'
-import { Button, cx, Segmented } from '../ui'
+import { trainingOn } from '../lib/logic'
+import { Button, cx, Segmented, Switch } from '../ui'
 import { AppMark } from './Account'
 import { TemplatePicker } from './habits/TemplatePicker'
 
@@ -28,6 +29,7 @@ export default function Onboarding() {
   const [step, setStep] = useState<0 | 1>(0)
   const [name, setName] = useState(s.name)
   const [selected, setSelected] = useState<string[]>([])
+  const training = trainingOn(data)
 
   const skip = () => {
     report('onboarding_skipped')
@@ -73,7 +75,7 @@ export default function Onboarding() {
               <AppMark />
             </div>
             <h1 className="mt-8 text-center text-[30px] font-semibold leading-[1.1] tracking-tight">Welcome to Stride</h1>
-            <p className="mx-auto mt-3 max-w-sm text-center text-[15px] text-muted">Habits, training and runs in one place. Two quick questions, then a short tour.</p>
+            <p className="mx-auto mt-3 max-w-sm text-center text-[15px] text-muted">Build habits that stick, one day at a time. Two quick steps, then a short tour.</p>
 
             <div className="mt-9 space-y-6">
               <label className="block">
@@ -87,7 +89,15 @@ export default function Onboarding() {
                   className="h-[52px] w-full rounded-2xl border border-line bg-surface px-4 text-base text-text outline-none transition placeholder:text-faint focus:border-done/60 focus:shadow-[0_0_0_4px_rgb(var(--done)/0.12)]"
                 />
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="card flex items-center gap-3 p-4">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-medium">Also track workouts and runs</div>
+                  <div className="mt-0.5 text-[13px] text-muted">A weekly training plan, gym sessions and running. You can change this later in Settings.</div>
+                </div>
+                <Switch checked={training} onChange={(v) => actions.updateSettings({ training: v })} label="Also track workouts and runs" />
+              </div>
+              {training && (
+              <div className="grid grid-cols-2 gap-3 motion-safe:animate-fadeUp">
                 <div className="min-w-0">
                   <span className="mb-2 block text-[13px] font-medium text-muted">Distance</span>
                   <Segmented
@@ -115,6 +125,7 @@ export default function Onboarding() {
                   />
                 </div>
               </div>
+              )}
             </div>
           </div>
         ) : (

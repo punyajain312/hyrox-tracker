@@ -4,6 +4,7 @@
 import { Check, Plus } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { CATEGORIES, HABIT_TEMPLATES, hasTemplate, ROUTINES, templateById, type HabitCategory, type HabitTemplate, type Routine } from '../../lib/habitTemplates'
+import { trainingOn } from '../../lib/logic'
 import type { AppData } from '../../lib/types'
 import { cx } from '../../ui'
 import { HabitIcon } from '../../ui/icons'
@@ -16,6 +17,7 @@ const ROUTINE_COLORS: Record<string, [string, string]> = {
   detox: ['#22d3ee', '#14b8a6'],
   glow: ['#ec4899', '#f59e0b'],
   athlete: ['#22c55e', '#3b82f6'],
+  fit: ['#10b981', '#a3e635'],
 }
 
 const LINK_TEXT: Record<string, string> = {
@@ -36,6 +38,7 @@ export function templateDetail(t: HabitTemplate): string {
 
 export function TemplatePicker({ data, selected, onChange }: { data: AppData; selected: string[]; onChange: (ids: string[]) => void }) {
   const [cat, setCat] = useState<HabitCategory | 'all'>('all')
+  const training = trainingOn(data)
   const exists = (id: string) => {
     const t = templateById(id)
     return t ? hasTemplate(data, t) : false
@@ -61,7 +64,7 @@ export function TemplatePicker({ data, selected, onChange }: { data: AppData; se
       <h2 className="text-[15px] font-semibold">Popular routines</h2>
       <p className="mt-0.5 text-[13px] text-muted">The ones going round on reels. One tap adds the whole set.</p>
       <div className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden">
-        {ROUTINES.map((r) => (
+        {ROUTINES.filter((r) => !r.training || training).map((r) => (
           <RoutineCard key={r.id} r={r} on={routineOn(r)} onToggle={() => toggleRoutine(r)} />
         ))}
       </div>
@@ -90,7 +93,7 @@ export function TemplatePicker({ data, selected, onChange }: { data: AppData; se
           <section key={c.id} aria-label={c.label}>
             {cat === 'all' && <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">{c.label}</h3>}
             <ul className="card divide-y divide-line overflow-hidden p-0">
-              {HABIT_TEMPLATES.filter((t) => t.category === c.id).map((t) => {
+              {HABIT_TEMPLATES.filter((t) => t.category === c.id && (!t.training || training)).map((t) => {
                 const already = exists(t.id)
                 const on = already || selected.includes(t.id)
                 return (

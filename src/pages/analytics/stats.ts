@@ -386,6 +386,10 @@ export function achievementProgress(data: AppData, id: string, fmtKm: (km: numbe
       const t = totalKm(data)
       return { text: `${fmtKm(t)} of ${fmtKm(goal)}`, pct: ratio(t, goal) }
     }
+    case 'ticks100': {
+      const n = Object.values(data.habitLogs).filter((l) => l.done).length
+      return { text: `${n} of 100 check-offs`, pct: ratio(n, 100) }
+    }
     case 'journal7': {
       const n = Object.keys(data.journal).length
       return { text: `${n} of 7 entries`, pct: ratio(n, 7) }

@@ -2,7 +2,7 @@ import { Info } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { PageProps } from '../App'
 import { formatShort, today } from '../lib/dates'
-import { activeHabits, firstDay, habitStreak, runsBetween } from '../lib/logic'
+import { activeHabits, firstDay, habitStreak, runsBetween, trainingOn } from '../lib/logic'
 import { useQuery } from '../lib/router'
 import { useData } from '../lib/store'
 import type { AppData, Habit, RunType, Settings } from '../lib/types'
@@ -32,7 +32,9 @@ type Tab = (typeof TABS)[number]['value']
 
 export default function Analytics(_props: PageProps) {
   const query = useQuery()
-  const tab = (TABS.find((t) => t.value === query.get('tab'))?.value ?? 'overview') as Tab
+  const training = trainingOn(useData())
+  const tabs = TABS.filter((t) => t.value !== 'training' || training)
+  const tab = (tabs.find((t) => t.value === query.get('tab'))?.value ?? 'overview') as Tab
   const data = useData()
   const s = data.settings
   const now = today()
@@ -46,7 +48,7 @@ export default function Analytics(_props: PageProps) {
       <PageHeader title="Analytics" />
       {/* One screen per tab on a phone, instead of one very long page. */}
       <nav aria-label="Analytics sections" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <a
             key={t.value}
             href={t.value === 'overview' ? '#/analytics' : `#/analytics?tab=${t.value}`}
@@ -72,11 +74,12 @@ export default function Analytics(_props: PageProps) {
           {isNew && (
             <Card className="mt-4 flex items-start gap-3 p-4">
               <Info className="mt-0.5 size-[18px] shrink-0 text-workout" aria-hidden />
-              <p className="text-sm text-muted">Your trends build up day by day. Tick off today’s habits and log your sessions, and these charts and reports fill in from tomorrow.</p>
+              <p className="text-sm text-muted">Your trends build up day by day. Tick off today’s habits{training ? ' and log your sessions' : ''}, and these charts and reports fill in from tomorrow.</p>
             </Card>
           )}
           <div className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <Overview stats={stats} target={s.dailyTargetPct} />
+            {training ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <Stat
                 label="Workouts done"
@@ -87,6 +90,14 @@ export default function Analytics(_props: PageProps) {
               <Stat label="Runs" value={stats.runs} hint={runTypes || 'No runs yet'} />
               <Stat label="Distance" value={units.distance(stats.km, s, 1)} hint={distanceHint(period, stats, s)} />
             </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Stat label="Habits done" value={stats.habits.done} hint={stats.habits.total ? `${stats.habits.pct}% of ${plural(stats.habits.total, 'check-off')}` : 'Nothing scheduled yet'} />
+                <Stat label="Days on target" value={stats.daysOnTarget.pct == null ? '–' : `${stats.daysOnTarget.pct}%`} hint={`Target: ${s.dailyTargetPct}% of a day’s habits`} />
+                <Stat label="Current streak" value={plural(stats.currentStreak, 'day')} hint="Days in a row on target" />
+                <Stat label="Best streak" value={plural(stats.longestStreak, 'day')} hint="Your longest run so far" />
+              </div>
+            )}
           </div>
         </>
       )}
@@ -98,7 +109,7 @@ export default function Analytics(_props: PageProps) {
         </div>
       )}
 
-      {tab === 'training' && (
+      {tab === 'training' && training && (
         <div className="space-y-3 [&_section]:mt-0">
           <Charts data={data} now={now} group="training" />
           <MonthlyPerformance data={data} now={now} />
