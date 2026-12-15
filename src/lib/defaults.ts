@@ -1,15 +1,133 @@
 // The preloaded HYROX plan, starter habits, reminders and settings.
 import { startOfWeek, today } from './dates'
-import type { AppData, DayPlan, ExerciseTemplate, Habit, Reminder, SessionTemplate, Settings } from './types'
+import type { AppData, DayPlan, ExerciseTemplate, Habit, Reminder, SessionTemplate, Settings, StationId } from './types'
 
-const ex = (id: string, name: string, sets: number, reps: number, repsUnit: ExerciseTemplate['repsUnit'] = 'reps', note = ''): ExerciseTemplate => ({
+const ex = (id: string, name: string, sets: number, reps: number, repsUnit: ExerciseTemplate['repsUnit'] = 'reps', note = '', extra: Partial<ExerciseTemplate> = {}): ExerciseTemplate => ({
   id,
   name,
   sets,
   reps,
   repsUnit,
   note,
+  ...extra,
 })
+
+// ------------------------------------------------------------ HYROX stations
+// The official race, and what an ordinary gym can do instead. No SkiErg,
+// sled or wall-ball target is assumed. Substitutes train the same muscles
+// and energy systems; they are not exact replacements.
+
+export interface Station {
+  id: StationId
+  name: string // the official station
+  race: string // what it is on race day (Men's Open weights, used in Men's Doubles)
+  carryover: 'good' | 'partial' | 'low' // how well the gym substitutes prepare you
+  outside: string // what to practise outside a normal gym, if anything
+  alternatives: ExerciseTemplate[] // gym substitutes, best first
+}
+
+export const STATIONS: Station[] = [
+  {
+    id: 'run',
+    name: 'Running (8 × 1 km)',
+    race: '1 km before each station, 8 km in all. In Doubles both partners run every kilometre together.',
+    carryover: 'good',
+    outside: 'Run outdoors now and then: the treadmill pace does not match road running exactly.',
+    alternatives: [ex('h-run', 'Treadmill run', 1, 500, 'm', '', { station: 'run' }), ex('alt-run1000', 'Treadmill run', 1, 1000, 'm', '', { station: 'run' }), ex('alt-bike', 'Stationary bike, hard', 1, 2, 'min', 'When your legs need a break from impact.', { station: 'run' })],
+  },
+  {
+    id: 'ski',
+    name: 'SkiErg (1,000 m)',
+    race: 'A standing pull-down machine; uses lats, triceps, core and legs.',
+    carryover: 'partial',
+    outside: 'The SkiErg rhythm is a skill. Try a few sessions on a real SkiErg (some gyms and every HYROX training club have one).',
+    alternatives: [
+      ex('straightarm', 'Straight-arm cable pulldown', 3, 15, 'reps', '', { station: 'ski' }),
+      ex('alt-latpull', 'Lat pulldown', 3, 12, 'reps', '', { station: 'ski' }),
+      ex('alt-bandpull', 'Resistance band pull-downs', 3, 20, 'reps', 'Fast and rhythmic, like skiing.', { station: 'ski' }),
+    ],
+  },
+  {
+    id: 'sledPush',
+    name: 'Sled push (50 m)',
+    race: '4 × 12.5 m, 152 kg including the sled.',
+    carryover: 'partial',
+    outside: 'Pushing a sled on turf feels very different. Do at least 2 to 3 sled sessions before race day at a HYROX club or a functional gym.',
+    alternatives: [
+      ex('legpress', 'Heavy leg press', 3, 12, 'reps', 'Sled-push substitute: heavy, slow, full control.', { station: 'sledPush' }),
+      ex('walklunge', 'Dumbbell walking lunges', 3, 20, 'steps', '', { station: 'sledPush' }),
+      ex('alt-wallsit', 'Wall sit', 3, 45, 's', 'Builds the burning-quads endurance of a long push.', { station: 'sledPush' }),
+    ],
+  },
+  {
+    id: 'sledPull',
+    name: 'Sled pull (50 m)',
+    race: '4 × 12.5 m, 103 kg including the sled, pulled hand over hand with a rope.',
+    carryover: 'partial',
+    outside: 'Practise the rope pull and footwork on a real sled before race day.',
+    alternatives: [
+      ex('h-row', 'Seated cable rows', 1, 15, 'reps', '', { station: 'sledPull', weighted: true }),
+      ex('alt-cablepull', 'Heavy standing cable pulls', 1, 12, 'reps', 'Step back and pull hand over hand if your cable allows.', { station: 'sledPull', weighted: true }),
+      ex('alt-bandrow', 'Resistance band rows', 1, 20, 'reps', '', { station: 'sledPull' }),
+    ],
+  },
+  {
+    id: 'bbj',
+    name: 'Burpee broad jumps (80 m)',
+    race: 'A burpee, then a two-footed jump forward, repeated for 80 m.',
+    carryover: 'good',
+    outside: 'If there is space (outdoors or a studio), do the full broad jump over a distance once a week.',
+    alternatives: [
+      ex('h-burpee', 'Burpees with forward jumps', 1, 10, 'reps', '', { station: 'bbj' }),
+      ex('alt-burpee', 'Burpees', 1, 12, 'reps', '', { station: 'bbj' }),
+      ex('alt-broadjump', 'Broad jumps', 1, 8, 'reps', '', { station: 'bbj' }),
+    ],
+  },
+  {
+    id: 'row',
+    name: 'Rowing (1,000 m)',
+    race: 'An indoor rowing machine.',
+    carryover: 'good',
+    outside: 'If your gym has no rower, row a few times elsewhere: the stroke technique matters.',
+    alternatives: [ex('alt-row', 'Rowing machine', 1, 500, 'm', 'If your gym has one.', { station: 'row' }), ex('alt-bike-row', 'Stationary bike, hard', 1, 2, 'min', '', { station: 'row' })],
+  },
+  {
+    id: 'farmer',
+    name: 'Farmers carry (200 m)',
+    race: 'Two kettlebells, 24 kg each.',
+    carryover: 'good',
+    outside: '',
+    alternatives: [
+      ex('h-farmer', 'Dumbbell farmer carry', 1, 50, 'm', 'Heavy dumbbells, one in each hand.', { station: 'farmer', weighted: true }),
+      ex('alt-kbcarry', 'Kettlebell farmer carry', 1, 50, 'm', 'If your gym has kettlebells.', { station: 'farmer', weighted: true }),
+    ],
+  },
+  {
+    id: 'lunges',
+    name: 'Sandbag lunges (100 m)',
+    race: 'Walking lunges with a 20 kg sandbag on your shoulders.',
+    carryover: 'good',
+    outside: 'If you can, try a few lunges with a sandbag: it sits differently from dumbbells.',
+    alternatives: [
+      ex('h-lunge', 'Walking lunges', 1, 20, 'steps', 'Dumbbells or bodyweight.', { station: 'lunges', weighted: true }),
+      ex('alt-gobletlunge', 'Goblet reverse lunges', 1, 10, 'reps each leg', '', { station: 'lunges', weighted: true }),
+    ],
+  },
+  {
+    id: 'wallBall',
+    name: 'Wall balls (100 reps)',
+    race: 'A 6 kg ball thrown to a 3 m target from a full squat.',
+    carryover: 'partial',
+    outside: 'The throw and catch need practice: use a medicine ball and a solid wall or target (some gyms have one).',
+    alternatives: [
+      ex('h-thruster', 'Dumbbell thrusters', 1, 15, 'reps', '', { station: 'wallBall', weighted: true }),
+      ex('alt-goblet', 'Goblet squats', 1, 15, 'reps', '', { station: 'wallBall', weighted: true }),
+      ex('alt-kbthruster', 'Kettlebell thrusters', 1, 15, 'reps', 'If your gym has kettlebells.', { station: 'wallBall', weighted: true }),
+    ],
+  },
+]
+
+const alt = (station: StationId, id: string): ExerciseTemplate => structuredClone(STATIONS.find((x) => x.id === station)!.alternatives.find((a) => a.id === id)!)
 
 export const DEFAULT_TEMPLATES: SessionTemplate[] = [
   {
@@ -19,9 +137,9 @@ export const DEFAULT_TEMPLATES: SessionTemplate[] = [
     purpose: 'Leg strength, sled push preparation and lunge endurance.',
     exercises: [
       ex('squat', 'Barbell squats', 4, 8),
-      ex('legpress', 'Leg press', 3, 12),
+      ex('legpress', 'Leg press', 3, 12, 'reps', 'Sled-push substitute: go heavy, slow and controlled.', { station: 'sledPush' }),
       ex('rdl', 'Romanian deadlift', 3, 12),
-      ex('walklunge', 'Dumbbell walking lunges', 3, 20, 'steps'),
+      ex('walklunge', 'Dumbbell walking lunges', 3, 20, 'steps', '', { station: 'lunges' }),
       ex('stepup', 'Dumbbell step-ups', 3, 10, 'reps each leg'),
       ex('calf', 'Standing calf raises', 3, 15),
     ],
@@ -43,11 +161,11 @@ export const DEFAULT_TEMPLATES: SessionTemplate[] = [
     title: 'Gym 2: Upper body strength',
     purpose: 'SkiErg preparation, sled pull preparation, grip and core strength.',
     exercises: [
-      ex('latpull', 'Lat pulldown', 4, 12),
-      ex('cablerow', 'Seated cable row', 3, 15),
-      ex('straightarm', 'Straight-arm cable pulldown', 3, 15),
+      ex('latpull', 'Lat pulldown', 4, 12, 'reps', '', { station: 'ski' }),
+      ex('cablerow', 'Seated cable row', 3, 15, 'reps', 'Sled-pull substitute.', { station: 'sledPull' }),
+      ex('straightarm', 'Straight-arm cable pulldown', 3, 15, 'reps', 'SkiErg substitute.', { station: 'ski' }),
       ex('dbpress', 'Dumbbell shoulder press', 3, 12),
-      ex('farmer', 'Dumbbell farmer carry', 4, 40, 'm'),
+      ex('farmer', 'Dumbbell farmer carry', 4, 40, 'm', '', { station: 'farmer' }),
       ex('facepull', 'Face pulls', 3, 15),
       ex('plank', 'Plank', 3, 45, 's'),
     ],
@@ -67,17 +185,17 @@ export const DEFAULT_TEMPLATES: SessionTemplate[] = [
     id: 'hyrox',
     kind: 'hyrox',
     title: 'Gym 3: HYROX conditioning',
-    purpose: 'Race simulation: running under fatigue between stations.',
+    purpose: 'Race practice with basic gym equipment: running under fatigue between stations.',
     exercises: [
-      ex('h-run', 'Treadmill run', 1, 500, 'm'),
-      ex('h-thruster', 'Dumbbell thrusters', 1, 15),
-      ex('h-bbj', 'Burpee broad jumps', 1, 15, 'm'),
-      ex('h-farmer', 'Farmer carry', 1, 50, 'm'),
-      ex('h-lunge', 'Walking lunges', 1, 20, 'steps'),
-      ex('h-row', 'Seated cable rows', 1, 15),
-      ex('h-climber', 'Mountain climbers', 1, 30),
+      alt('run', 'h-run'),
+      alt('wallBall', 'h-thruster'),
+      alt('bbj', 'h-burpee'),
+      alt('farmer', 'h-farmer'),
+      alt('lunges', 'h-lunge'),
+      alt('sledPull', 'h-row'),
+      ex('h-climber', 'Mountain climbers', 1, 30, 'reps', 'Core under fatigue.'),
     ],
-    steps: ['3 rounds of all 7 stations', 'Rest 2 minutes between rounds'],
+    steps: ['3 rounds of all 7 stations', 'Rest 2 minutes between rounds', 'Add difficulty only when recovered: the app suggests when'],
     rounds: 3,
     restBetweenRoundsS: 120,
   },
@@ -200,5 +318,40 @@ export function defaultData(): AppData {
     reminders: structuredClone(DEFAULT_REMINDERS),
     achievements: {},
     reminderFired: {},
+    planVersion: PLAN_VERSION,
   }
+}
+
+// ---------------------------------------------------------- plan upgrades
+// Version 2 (Dec 2026): basic gym equipment only. Upgrades a saved plan in
+// place, changing only items that still have the old built-in values, so
+// anything the user edited stays as they left it. Safe to run repeatedly.
+export const PLAN_VERSION = 2
+
+export function upgradePlan(d: AppData): AppData {
+  if ((d.planVersion ?? 1) >= PLAN_VERSION) return d
+  const fresh = new Map(DEFAULT_TEMPLATES.map((t) => [t.id, t]))
+  for (const t of d.templates) {
+    const def = fresh.get(t.id)
+    if (!def) continue
+    if (t.id === 'hyrox') {
+      t.exercises = t.exercises.map((e) => {
+        if (e.id === 'h-bbj' && e.name === 'Burpee broad jumps') return alt('bbj', 'h-burpee')
+        const next = def.exercises.find((x) => x.id === e.id)
+        if (!next) return e
+        const sameAsOld = e.name === next.name || (e.id === 'h-farmer' && e.name === 'Farmer carry')
+        return sameAsOld ? { ...e, name: next.name, station: next.station, weighted: next.weighted, note: e.note || next.note } : e
+      })
+      if (t.purpose === 'Race simulation: running under fatigue between stations.') t.purpose = def.purpose
+      if (t.steps.join('|') === '3 rounds of all 7 stations|Rest 2 minutes between rounds') t.steps = [...def.steps]
+    } else {
+      // Other built-in sessions: tag the station each exercise trains.
+      t.exercises = t.exercises.map((e) => {
+        const next = def.exercises.find((x) => x.id === e.id)
+        return next && !e.station && next.station ? { ...e, station: next.station, note: e.note || next.note } : e
+      })
+    }
+  }
+  d.planVersion = PLAN_VERSION
+  return d
 }

@@ -541,3 +541,51 @@ export function calendarDay(data: AppData, date: ISODate, now = today()): Calend
     completion: c,
   }
 }
+
+
+// ------------------------------------------------------- HYROX progression
+
+// The weight last used at a HYROX station (any round of an earlier session).
+export function lastRoundWeight(data: AppData, exerciseId: string, before: ISODate): number | null {
+  const logs = Object.values(data.workouts)
+    .filter((w) => w.kind === 'hyrox' && w.date < before)
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+  for (const w of logs) {
+    for (let i = w.rounds.length - 1; i >= 0; i--) {
+      const it = w.rounds[i].items.find((x) => x.exerciseId === exerciseId && x.weightKg != null)
+      if (it) return it.weightKg ?? null
+    }
+  }
+  return null
+}
+
+export type Progression =
+  | { kind: 'rate'; text: string }
+  | { kind: 'hold'; text: string }
+  | { kind: 'rounds'; text: string; rounds: number }
+  | { kind: 'distance'; text: string; exerciseId: string; metres: number }
+  | { kind: 'weight'; text: string }
+
+// What to change in the HYROX conditioning session next, from the last two
+// finished sessions. Harder only when every round was finished and the
+// session felt manageable (rating 6 or less) twice in a row; easier days and
+// hard ratings hold the load, so recovery comes first.
+export function hyroxProgression(data: AppData, t: SessionTemplate, before: ISODate): Progression | null {
+  const done = Object.values(data.workouts)
+    .filter((w) => w.templateId === t.id && w.completed && w.date < before)
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+  if (!done.length) return null
+  const last = done[0]
+  const planned = t.rounds ?? 3
+  const finished = (w: WorkoutLog) => w.rounds.length >= planned && w.rounds.every((r) => r.done)
+  if (last.rpe == null) return { kind: 'rate', text: 'Rate how hard your last session felt, and the app will tell you when to step up.' }
+  if (!finished(last)) return { kind: 'hold', text: `Keep ${planned} rounds until you finish all of them.` }
+  if (last.rpe >= 8) return { kind: 'hold', text: 'Last session was hard. Keep the same load and let your body catch up.' }
+  const prev = done[1]
+  const readyTwice = last.rpe <= 6 && prev != null && prev.rpe != null && prev.rpe <= 6 && finished(prev)
+  if (!readyTwice) return { kind: 'hold', text: 'Good session. Repeat it once more at this load before stepping up.' }
+  if (planned < 4) return { kind: 'rounds', text: `Ready to step up: try ${planned + 1} rounds next time.`, rounds: planned + 1 }
+  const run = t.exercises.find((e) => e.station === 'run' && e.repsUnit === 'm')
+  if (run && run.reps < 1000) return { kind: 'distance', text: `Ready to step up: run ${run.reps + 100} m per round next time.`, exerciseId: run.id, metres: run.reps + 100 }
+  return { kind: 'weight', text: 'Ready to step up: go one dumbbell size heavier (about 2.5 kg) on thrusters and the farmer carry.' }
+}

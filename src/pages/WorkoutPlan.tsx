@@ -5,7 +5,8 @@ import type { PageProps } from '../App'
 import { formatDuration, formatLong, today, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/dates'
 import { planWeek } from '../lib/logic'
 import { actions, toast, uid, useData } from '../lib/store'
-import type { AppData, DayPlan, RunType, SessionKind, SessionTemplate, Weekday } from '../lib/types'
+import { STATIONS } from '../lib/defaults'
+import type { AppData, DayPlan, RunType, SessionKind, SessionTemplate, StationId, Weekday } from '../lib/types'
 import { distance, distanceToKm, distanceValue } from '../lib/units'
 import { Badge, Button, confirm, cx, Field, IconButton, Input, NumberStepper, PageHeader, Section, Segmented, Select, Sheet, Textarea } from '../ui'
 import { KIND_LABEL, KindIcon, KindTile, LinkButton, REPS_UNITS, RUN_TYPE_LABEL, RUN_TYPES, repsStep, type RepsUnit } from './workout/shared'
@@ -247,6 +248,8 @@ interface ExerciseDraft {
   reps: number | null
   repsUnit: RepsUnit
   note: string
+  station?: StationId
+  weighted?: boolean
 }
 
 const KINDS: { value: SessionKind; label: string }[] = [
@@ -313,6 +316,9 @@ function TemplateEditor({ initial, isNew, onClose, settings }: { initial: Sessio
                 reps: Math.max(0, e.reps ?? 1),
                 repsUnit: e.repsUnit,
                 note: e.note.trim(),
+                // Keep the race station and weight field with the exercise.
+                ...(e.station ? { station: e.station } : {}),
+                ...(e.weighted ? { weighted: true } : {}),
               })),
       steps: stepsText
         .split('\n')
@@ -487,6 +493,7 @@ function TemplateEditor({ initial, isNew, onClose, settings }: { initial: Sessio
                     <span className="w-5 shrink-0 text-center text-sm tabular-nums text-faint">{i + 1}</span>
                     <Input value={e.name} onChange={(ev) => patchEx(i, { name: ev.target.value })} aria-label={`${isHyrox ? 'Station' : 'Exercise'} ${i + 1} name`} placeholder={isHyrox ? 'Station name' : 'Exercise name'} maxLength={80} />
                   </div>
+                  {e.station && <SwapRow draft={e} isHyrox={isHyrox} onSwap={(next) => patchEx(i, next)} />}
                   <div className={cx('mt-2 grid gap-2', isHyrox ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3')}>
                     {!isHyrox && (
                       <div>
@@ -529,5 +536,40 @@ function TemplateEditor({ initial, isNew, onClose, settings }: { initial: Sessio
         </Field>
       </div>
     </Sheet>
+  )
+}
+
+
+// Swap a station exercise for another basic-gym substitute. Saved with the
+// plan, so the choice is permanent (and syncs to your other devices).
+function SwapRow({ draft, isHyrox, onSwap }: { draft: ExerciseDraft; isHyrox: boolean; onSwap: (next: Partial<ExerciseDraft>) => void }) {
+  const station = STATIONS.find((x) => x.id === draft.station)
+  if (!station) return null
+  const options = station.alternatives.filter((a) => a.id !== draft.id || a.name !== draft.name)
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 pl-7 text-[13px]">
+      <span className="text-muted">
+        Trains for <span className="text-text">{station.name.replace(/ \(.*\)$/, '')}</span>
+      </span>
+      {options.length > 0 && (
+        <select
+          aria-label={`Swap ${draft.name} for another exercise`}
+          value=""
+          onChange={(ev) => {
+            const a = station.alternatives.find((x) => x.id + '|' + x.name === ev.target.value)
+            if (!a) return
+            onSwap({ id: a.id, name: a.name, reps: a.reps, repsUnit: a.repsUnit, note: a.note, station: a.station, weighted: a.weighted, sets: isHyrox ? 1 : draft.sets })
+          }}
+          className="h-8 rounded-lg border border-line bg-surface2 px-2 text-[13px] text-workout"
+        >
+          <option value="">Swap…</option>
+          {options.map((a) => (
+            <option key={a.id + a.name} value={a.id + '|' + a.name}>
+              {a.name} · {a.reps} {a.repsUnit}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
   )
 }

@@ -43,9 +43,16 @@ export interface HabitLog {
 export type SessionKind = 'gym' | 'run' | 'hyrox' | 'mobility'
 export type RunType = 'interval' | 'easy' | 'long' | 'other'
 
+// The eight HYROX race stations plus the runs between them. An exercise
+// tagged with a station is the gym substitute used to train for it.
+export type StationId = 'run' | 'ski' | 'sledPush' | 'sledPull' | 'bbj' | 'row' | 'farmer' | 'lunges' | 'wallBall'
+
 export interface ExerciseTemplate {
   id: string
   name: string
+  station?: StationId
+  // HYROX stations that use a weight show a weight field in the round tracker.
+  weighted?: boolean
   sets: number
   // Reps per set, or seconds for a hold, or metres for a carry/lunge distance.
   reps: number
@@ -96,7 +103,7 @@ export interface ExerciseLog {
 
 export interface RoundLog {
   index: number
-  items: { exerciseId: string; name: string; target: string; done: boolean }[]
+  items: { exerciseId: string; name: string; target: string; done: boolean; weightKg?: number | null }[]
   durationS: number | null
   restS: number | null
   done: boolean
@@ -112,6 +119,8 @@ export interface WorkoutLog {
   startedAt: number | null // epoch ms, while a timer runs
   durationMin: number | null
   completed: boolean
+  // How hard it felt, 1 (easy) to 10 (all out). Drives progression suggestions.
+  rpe?: number | null
   notes: string
   exercises: ExerciseLog[]
   rounds: RoundLog[]
@@ -195,5 +204,6 @@ export interface AppData {
   journal: Record<ISODate, JournalEntry>
   reminders: Reminder[]
   achievements: Record<string, ISODate> // id -> date first earned
+  planVersion?: number // version of the built-in plan this data was upgraded to
   reminderFired: Record<string, ISODate> // reminder id -> last date it fired
 }

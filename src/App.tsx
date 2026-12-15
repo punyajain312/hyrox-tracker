@@ -10,6 +10,7 @@ import HabitEditor from './pages/HabitEditor'
 import Habits from './pages/Habits'
 import Home from './pages/Home'
 import Journal from './pages/Journal'
+import RacePrep from './pages/RacePrep'
 import Running from './pages/Running'
 import RunEditor from './pages/RunEditor'
 import Settings from './pages/Settings'
@@ -34,6 +35,7 @@ const ROUTES: [string, ComponentType<PageProps>][] = [
   ['/workouts', Workouts],
   ['/workouts/history', WorkoutHistory],
   ['/workouts/plan', WorkoutPlan],
+  ['/workouts/race', RacePrep],
   ['/workouts/:date/:templateId', WorkoutSession],
   ['/running', Running],
   ['/running/new', RunEditor],

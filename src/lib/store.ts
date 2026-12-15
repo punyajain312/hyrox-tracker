@@ -4,8 +4,8 @@
 // and the cached calculations in logic.ts start fresh.
 import { useSyncExternalStore } from 'react'
 import { today } from './dates'
-import { defaultData } from './defaults'
-import { habitKey, lastPerformance, newlyEarned, workoutKey, ACHIEVEMENTS } from './logic'
+import { defaultData, upgradePlan } from './defaults'
+import { habitKey, lastPerformance, lastRoundWeight, newlyEarned, workoutKey, ACHIEVEMENTS } from './logic'
 import type {
   AppData,
   DayPlan,
@@ -61,7 +61,7 @@ export function migrate(raw: unknown): AppData {
   const base = defaultData()
   if (!raw || typeof raw !== 'object') return base
   const d = raw as Partial<AppData>
-  return {
+  return upgradePlan({
     ...base,
     ...d,
     version: 1,
@@ -77,7 +77,8 @@ export function migrate(raw: unknown): AppData {
     journal: d.journal ?? {},
     achievements: d.achievements ?? {},
     reminderFired: d.reminderFired ?? {},
-  }
+    planVersion: d.planVersion ?? 1,
+  })
 }
 
 // ------------------------------------------------------------------- state
@@ -355,7 +356,14 @@ export const actions = {
           t.kind === 'hyrox'
             ? Array.from({ length: t.rounds ?? 3 }, (_, i) => ({
                 index: i + 1,
-                items: t.exercises.map((e) => ({ exerciseId: e.id, name: e.name, target: `${e.reps} ${e.repsUnit}`, done: false })),
+                items: t.exercises.map((e) => ({
+                  exerciseId: e.id,
+                  name: e.name,
+                  target: `${e.reps} ${e.repsUnit}`,
+                  done: false,
+                  // Weighted stations start at the weight used last time.
+                  ...(e.weighted ? { weightKg: lastRoundWeight(d, e.id, date) } : {}),
+                })),
                 durationS: null,
                 restS: null,
                 done: false,

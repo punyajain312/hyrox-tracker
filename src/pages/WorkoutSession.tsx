@@ -4,10 +4,11 @@ import { Check, Flag, Minus, Pause, Play, Plus, SkipForward, StickyNote, Trash2,
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import type { PageProps } from '../App'
 import { formatDuration, formatLong, formatShort, startOfWeek, today } from '../lib/dates'
-import { lastPerformance, sessionState, workoutKey } from '../lib/logic'
+import { hyroxProgression, lastPerformance, sessionState, workoutKey } from '../lib/logic'
 import { navigate } from '../lib/router'
 import { actions, getData, toast, uid, useData } from '../lib/store'
 import type { AppData, ExerciseLog, RoundLog, SessionTemplate, SetLog, WorkoutLog } from '../lib/types'
+import * as units from '../lib/units'
 import { weight, weightToKg, weightValue } from '../lib/units'
 import { Badge, Button, CheckCircle, confirm, cx, EmptyState, Field, IconButton, Input, NumberStepper, PageHeader, ProgressBar, Select, Sheet, Switch, Textarea } from '../ui'
 import {
@@ -448,6 +449,7 @@ function SessionView({
                 </div>
               )}
             </div>
+            {log.completed && <EffortPicker value={log.rpe ?? null} onChange={(v) => upd((w) => void (w.rpe = v))} />}
           </div>
         </aside>
 
@@ -466,6 +468,7 @@ function SessionView({
                 onCancel={cancelRound}
                 onEndRest={endRest}
               />
+              {template && <NextStep data={data} template={template} date={date} />}
               <h2 className="mb-3 mt-6 text-[15px] font-semibold">Rounds</h2>
               {log.rounds.length === 0 ? (
                 <EmptyState title="No rounds yet" text="Add a round to start ticking off stations." action={<Button onClick={addRound} icon={<Plus className="size-4" />}>Add round</Button>} />
@@ -479,6 +482,14 @@ function SessionView({
                       active={activeTimer?.phase === 'work' && activeTimer.round === ri}
                       liveS={activeTimer?.phase === 'work' && activeTimer.round === ri ? (clock - activeTimer.startedAt) / 1000 : null}
                       onItem={(ii, v) => toggleItem(ri, ii, v)}
+                      onWeight={(ii, kg) =>
+                        upd((w) => {
+                          // This round and the later unfinished ones use the new weight.
+                          w.rounds.forEach((r, k) => {
+                            if (k >= ri && (k === ri || !r.done) && r.items[ii] && 'weightKg' in r.items[ii]) r.items[ii].weightKg = kg
+                          })
+                        })
+                      }
                       onRound={(v) => toggleRound(ri, v)}
                     />
                   ))}
@@ -858,7 +869,26 @@ function RoundTimerCard({
   )
 }
 
-function RoundCard({ round, ri, active, liveS, onItem, onRound }: { round: RoundLog; ri: number; active: boolean; liveS: number | null; onItem: (ii: number, v: boolean) => void; onRound: (v: boolean) => void }) {
+function RoundCard({
+  round,
+  ri,
+  active,
+  liveS,
+  onItem,
+  onRound,
+  onWeight,
+}: {
+  round: RoundLog
+  ri: number
+  active: boolean
+  liveS: number | null
+  onItem: (ii: number, v: boolean) => void
+  onRound: (v: boolean) => void
+  onWeight: (ii: number, kg: number | null) => void
+}) {
+  const s = useData().settings
+  const [editing, setEditing] = useState<number | null>(null)
+  const closeEdit = useCallback(() => setEditing(null), [])
   const doneItems = round.items.filter((x) => x.done).length
   const meta = [`${doneItems} of ${round.items.length} stations`, round.durationS != null ? formatDuration(round.durationS) : null, round.restS != null ? `rest ${formatDuration(round.restS)}` : null].filter(Boolean).join(' · ')
   return (
@@ -878,10 +908,104 @@ function RoundCard({ round, ri, active, liveS, onItem, onRound }: { round: Round
           <li key={ii} className="flex min-h-[52px] cursor-pointer items-center gap-3 py-1.5" onClick={() => onItem(ii, !it.done)}>
             <CheckCircle checked={it.done} onChange={(v) => onItem(ii, v)} tone="workout" label={`${it.name}, round ${ri + 1}`} />
             <span className={cx('min-w-0 flex-1 text-[15px]', it.done && 'text-muted')}>{it.name}</span>
+            {'weightKg' in it && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setEditing(ii)
+                }}
+                className={cx('shrink-0 rounded-lg border px-2 py-1 text-xs font-medium tabular-nums', it.weightKg != null ? 'border-line bg-surface2 text-text' : 'border-dashed border-line text-faint')}
+                aria-label={`Weight for ${it.name}`}
+              >
+                {it.weightKg != null ? units.weight(it.weightKg, s) : '+ kg'}
+              </button>
+            )}
             <span className="shrink-0 text-sm tabular-nums text-muted">{it.target}</span>
           </li>
         ))}
       </ul>
+      <Sheet open={editing != null} onClose={closeEdit} title={editing != null ? `${round.items[editing]?.name ?? ''} weight` : ''} footer={<Button variant="primary" className="flex-1" onClick={closeEdit}>Done</Button>}>
+        {editing != null && (
+          <>
+            <p className="mb-3 text-sm text-muted">For dumbbells, enter the weight of one dumbbell. It applies to this round and the rounds after it, and is remembered for next time.</p>
+            <NumberStepper
+              value={units.weightValue(round.items[editing]?.weightKg ?? null, s)}
+              onChange={(v) => onWeight(editing, units.weightToKg(v, s))}
+              step={s.weightUnit === 'lb' ? 5 : 2.5}
+              min={0}
+              max={500}
+              decimals={1}
+              unit={s.weightUnit}
+              label="Weight"
+            />
+          </>
+        )}
+      </Sheet>
     </article>
+  )
+}
+
+// How hard a finished session felt. Progression suggestions use it, so the
+// plan gets harder only when you are recovering well.
+const EFFORT = [
+  { v: 3, label: 'Easy' },
+  { v: 5, label: 'Steady' },
+  { v: 7, label: 'Hard' },
+  { v: 8, label: 'Very hard' },
+  { v: 10, label: 'All out' },
+] as const
+
+function EffortPicker({ value, onChange }: { value: number | null; onChange: (v: number) => void }) {
+  return (
+    <div className="mt-4 border-t border-line pt-4">
+      <h2 className="text-[15px] font-semibold">How hard was it?</h2>
+      <div role="radiogroup" aria-label="How hard was it" className="mt-2.5 grid grid-cols-5 gap-1.5">
+        {EFFORT.map((e) => (
+          <button
+            key={e.v}
+            type="button"
+            role="radio"
+            aria-checked={value === e.v}
+            onClick={() => onChange(e.v)}
+            className={cx(
+              'h-11 rounded-xl border text-[12.5px] font-medium leading-tight transition-colors',
+              value === e.v ? (e.v >= 8 ? 'border-transparent bg-remind text-[#1f0d00]' : 'border-transparent bg-done text-[#04170f]') : 'border-line bg-surface2 text-muted hover:text-text',
+            )}
+          >
+            {e.label}
+          </button>
+        ))}
+      </div>
+      {value == null && <p className="mt-2 text-xs text-faint">Rate it, so the app knows when you are ready for more.</p>}
+    </div>
+  )
+}
+
+// The next step for HYROX conditioning, from your last finished sessions.
+function NextStep({ data, template, date }: { data: AppData; template: SessionTemplate; date: string }) {
+  const p = useMemo(() => hyroxProgression(data, template, date), [data, template, date])
+  if (!p) return null
+  const apply = () => {
+    const t = structuredClone(template)
+    if (p.kind === 'rounds') t.rounds = p.rounds
+    if (p.kind === 'distance') {
+      const e = t.exercises.find((x) => x.id === p.exerciseId)
+      if (e) e.reps = p.metres
+    }
+    actions.saveTemplate(t)
+    toast('Plan updated for your next session', 'success')
+  }
+  const up = p.kind === 'rounds' || p.kind === 'distance' || p.kind === 'weight'
+  return (
+    <div className={cx('mt-4 rounded-card border p-4', up ? 'border-done/35 bg-done/[.06]' : 'border-line bg-surface')}>
+      <div className="text-[13px] font-medium text-muted">Next step</div>
+      <p className="mt-1 text-[15px]">{p.text}</p>
+      {(p.kind === 'rounds' || p.kind === 'distance') && (
+        <Button variant="done" size="sm" className="mt-3" onClick={apply}>
+          Apply to my plan
+        </Button>
+      )}
+    </div>
   )
 }

@@ -8,6 +8,7 @@ import {
   habitKey,
   habitStreak,
   habitsFor,
+  hyroxProgression,
   isScheduled,
   lastPerformance,
   longRunKm,
@@ -186,5 +187,53 @@ describe('fixes', () => {
     d.runs.push({ id: 'x', date: '2026-12-16', type: 'easy', distanceKm: 5, durationS: 1800, intervals: [], notes: '', templateId: null, createdAt: 1 })
     const s = snap(d)
     expect(sessionState(s, '2026-12-16', s.templates.find((t) => t.id === 'easyrun')!, '2026-12-17')).toBe('missed')
+  })
+})
+
+describe('basic-gym plan (v2)', () => {
+  it('upgrades an old saved plan but keeps what the user changed', async () => {
+    const { upgradePlan, DEFAULT_TEMPLATES, STATIONS } = await import('./defaults')
+    const d = fresh()
+    const hyrox = d.templates.find((t) => t.id === 'hyrox')!
+    // What a plan saved before the update looked like:
+    hyrox.exercises = hyrox.exercises.map((e) =>
+      e.id === 'h-burpee' ? { id: 'h-bbj', name: 'Burpee broad jumps', sets: 1, reps: 15, repsUnit: 'm' as const, note: '' } : e.id === 'h-farmer' ? { ...e, name: 'Farmer carry', station: undefined, weighted: undefined } : e.id === 'h-thruster' ? { ...e, name: 'Wall balls (my own)', station: undefined } : { ...e, station: undefined },
+    )
+    d.planVersion = 1
+    const up = upgradePlan(d)
+    const ex = up.templates.find((t) => t.id === 'hyrox')!.exercises
+    expect(ex.map((e) => e.id)).toContain('h-burpee')
+    expect(ex.find((e) => e.id === 'h-burpee')!.name).toBe('Burpees with forward jumps')
+    expect(ex.find((e) => e.id === 'h-farmer')).toMatchObject({ name: 'Dumbbell farmer carry', station: 'farmer', weighted: true })
+    expect(ex.find((e) => e.id === 'h-thruster')!.name).toBe('Wall balls (my own)') // the user's change stays
+    expect(up.planVersion).toBe(2)
+    expect(upgradePlan(structuredClone(up))).toEqual(up) // running it again changes nothing
+    // No specialised equipment is required anywhere in the built-in plan.
+    const names = DEFAULT_TEMPLATES.flatMap((t) => t.exercises.map((e) => e.name.toLowerCase())).join('|')
+    for (const banned of ['skierg', 'sled', 'sandbag', 'wall ball']) expect(names).not.toContain(banned)
+    expect(STATIONS).toHaveLength(9)
+    for (const st of STATIONS) expect(st.alternatives.length).toBeGreaterThan(0)
+  })
+
+  it('suggests a harder session only after two manageable, finished ones', () => {
+    const d = fresh()
+    const t = d.templates.find((x) => x.id === 'hyrox')!
+    const log = (date: string, rpe: number | null, roundsDone: number) => {
+      d.workouts[workoutKey(date, 'hyrox')] = {
+        id: workoutKey(date, 'hyrox'), date, templateId: 'hyrox', kind: 'hyrox', title: '', startedAt: null, durationMin: 40, completed: true, rpe, notes: '', exercises: [], updatedAt: 1,
+        rounds: Array.from({ length: 3 }, (_, i) => ({ index: i + 1, items: [], durationS: 500, restS: 120, done: i < roundsDone })),
+      }
+    }
+    expect(hyroxProgression(snap(d), t, '2026-12-20')).toBeNull()
+    log('2026-12-05', null, 3)
+    expect(hyroxProgression(snap(d), t, '2026-12-20')!.kind).toBe('rate')
+    log('2026-12-05', 5, 3)
+    expect(hyroxProgression(snap(d), t, '2026-12-20')!.kind).toBe('hold') // once is not enough
+    log('2026-12-12', 6, 3)
+    expect(hyroxProgression(snap(d), t, '2026-12-20')).toMatchObject({ kind: 'rounds', rounds: 4 })
+    log('2026-12-12', 9, 3)
+    expect(hyroxProgression(snap(d), t, '2026-12-20')!.kind).toBe('hold') // too hard: recover first
+    log('2026-12-12', 5, 2)
+    expect(hyroxProgression(snap(d), t, '2026-12-20')!.text).toContain('finish all')
   })
 })
