@@ -240,3 +240,10 @@ def test_a_session_unused_for_180_days_expires(client, database_url):
     with psycopg.connect(database_url, autocommit=True) as conn:
         conn.execute("UPDATE sessions SET last_seen_at = now() - interval '200 days' WHERE token_hash = %s", (hash_token(token),))
     assert client.get("/api/me", headers=auth(token)).status_code == 401
+
+
+
+def test_the_bare_address_says_what_it_is(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert r.json()["service"] == "Stride API"

@@ -277,6 +277,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse({"status": "error", "db": "unavailable"}, status_code=503)
         return {"status": "ok", "db": "ok"}
 
+    @app.get("/", include_in_schema=False)
+    def root():
+        # Opening the server's address in a browser shows this instead of a 404.
+        return {"service": "Stride API", "status": "ok", "app": "https://punyajain312.github.io/hyrox-tracker/"}
+
     @app.post("/api/auth/register", status_code=201, dependencies=[Depends(_auth_limit("register"))])
     def register(body: RegisterRequest, request: Request):
         _check(request.app.state.signup_limiter, "signup", "Too many sign-up attempts. Try again later.")
