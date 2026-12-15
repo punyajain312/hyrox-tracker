@@ -25,6 +25,7 @@ import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar, ProgressRing,
 import { SyncBanner } from '../ui/SyncStatus'
 import { ButtonLink } from './home/habitHelpers'
 import { HabitList, HabitRow } from './home/HabitRow'
+import { PartnerStrip } from './home/PartnerStrip'
 
 const KIND_ICON: Record<SessionKind, LucideIcon> = { gym: Dumbbell, mobility: PersonStanding, hyrox: Zap, run: Footprints }
 
@@ -55,6 +56,7 @@ export default function Home(_props: PageProps) {
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <Hero className="order-1 lg:order-none" done={view.c.done} total={view.c.total} pct={view.c.pct} streak={view.streak} weekPct={view.week.pct ?? 0} weekTotal={view.week.judged} />
           <Training className="order-3 lg:order-none" data={data} date={date} sessions={view.sessions} />
+          <PartnerStrip className="order-3 lg:order-none" />
           <section className="order-4 lg:order-none">
             <div className="mb-2.5 flex items-center justify-between gap-3">
               <h2 className="text-[15px] font-semibold">Habits</h2>

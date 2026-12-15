@@ -39,6 +39,8 @@ from .auth import (
 from .config import Settings, load_settings
 from .db import ensure_schema, open_pool, user_lock_key
 from .ratelimit import SlidingWindowLimiter, client_ip
+from . import partner
+from .partner import CheerRequest, JoinRequest, ShareRequest
 from .sync import SyncRequest, run_sync
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -248,6 +250,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.signup_limiter = SlidingWindowLimiter(limit=settings.signup_attempts_per_hour, window_seconds=3600)
     # Sync: 120 per minute per user.
     app.state.sync_limiter = SlidingWindowLimiter(limit=120, window_seconds=60)
+    # Partner mode, per user: invites and joins 10 per 10 minutes (a code cannot be
+    # guessed by trying), shared summaries 60 a minute, cheers 30 an hour.
+    app.state.partner_limiter = SlidingWindowLimiter(limit=10, window_seconds=600)
+    app.state.share_limiter = SlidingWindowLimiter(limit=60, window_seconds=60)
+    app.state.cheer_limiter = SlidingWindowLimiter(limit=30, window_seconds=3600)
 
     # Added first = inner. CORS is outermost, so even a 413 carries CORS headers.
     app.add_middleware(CatchUnexpectedErrors)
@@ -389,6 +396,42 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ch.t = cap
         # JSONResponse directly: skips FastAPI's per-field encoding of up to 1000 records.
         return JSONResponse(run_sync(request.app.state.pool, user.user_id, body))
+
+    # --- Doubles partner (app/partner.py) ---------------------------------
+
+    @app.get("/api/partner")
+    def partner_status(request: Request, user: CurrentUser = Depends(sync_user)):
+        return partner.status(request.app.state.pool, user.user_id)
+
+    @app.post("/api/partner/invite")
+    def partner_invite(request: Request, user: CurrentUser = Depends(current_user)):
+        _check(request.app.state.partner_limiter, f"partner:{user.user_id}", "Too many attempts. Try again in a few minutes.")
+        return partner.create_invite(request.app.state.pool, user.user_id)
+
+    @app.post("/api/partner/join", status_code=204)
+    def partner_join(body: JoinRequest, request: Request, user: CurrentUser = Depends(current_user)):
+        _check(request.app.state.partner_limiter, f"partner:{user.user_id}", "Too many attempts. Try again in a few minutes.")
+        partner.join(request.app.state.pool, user.user_id, body.code)
+        log.info("partner linked user=%s", user.user_id)
+        return Response(status_code=204)
+
+    @app.delete("/api/partner", status_code=204)
+    def partner_unlink(request: Request, user: CurrentUser = Depends(current_user)):
+        partner.unlink(request.app.state.pool, user.user_id)
+        log.info("partner unlinked user=%s", user.user_id)
+        return Response(status_code=204)
+
+    @app.post("/api/partner/share", status_code=204)
+    def partner_share(body: ShareRequest, request: Request, user: CurrentUser = Depends(current_user)):
+        _check(request.app.state.share_limiter, f"share:{user.user_id}", "Too many updates. Try again in a minute.")
+        partner.save_share(request.app.state.pool, user.user_id, body.data)
+        return Response(status_code=204)
+
+    @app.post("/api/partner/cheer", status_code=204)
+    def partner_cheer(body: CheerRequest, request: Request, user: CurrentUser = Depends(current_user)):
+        _check(request.app.state.cheer_limiter, f"cheer:{user.user_id}", "That is a lot of cheering. Try again later.")
+        partner.cheer(request.app.state.pool, user.user_id, body.kind)
+        return Response(status_code=204)
 
     @app.delete("/api/account", status_code=204, dependencies=[Depends(_auth_limit("account"))])
     def delete_account(body: DeleteAccountRequest, request: Request, user: CurrentUser = Depends(current_user)):

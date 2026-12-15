@@ -63,6 +63,20 @@ Errors: `401` missing or revoked token, `413` body over 5 MB, `422` invalid chan
 ### `DELETE /api/account` (Bearer)
 Request `{"password": str}`. Deletes the user, every session and every record. `204`. Wrong password → `401`.
 
+### Doubles partner (Bearer; server/app/partner.py)
+
+One partner per account. Only a summary that each app computes (`PartnerShare`
+in src/lib/partner.ts) is shared; never records, notes or the journal.
+
+- `POST /api/partner/invite` → `{code, expiresAt}`. A 6-character code, valid 48 hours; a new code replaces the old one. 409 if already linked.
+- `POST /api/partner/join` `{code}` → 204. Case, spaces and dashes are ignored. 404 unknown or expired, 400 own code, 409 either person already linked.
+- `GET /api/partner` → `{partner: null, cheers: []}` or `{partner: {email, since, share, sharedAt}, cheers: [{kind, at, fromMe}]}` (cheers from the last 14 days, newest first, at most 30).
+- `POST /api/partner/share` `{data}` → 204. Stores this account's summary (at most 16 KB).
+- `POST /api/partner/cheer` `{kind: "highfive" | "nudge"}` → 204. 409 without a partner.
+- `DELETE /api/partner` → 204. Unlinks both sides and removes their cheers. Deleting an account unlinks too.
+
+Limits per account: invite and join 10 per 10 minutes, share 60 a minute, cheers 30 an hour.
+
 ## Security
 - Passwords hashed with Argon2id. Tokens are 32 random bytes (URL-safe); only their SHA-256 is stored.
 - Every query is scoped to the authenticated user.

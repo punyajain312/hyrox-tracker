@@ -449,3 +449,8 @@ export async function initSync(): Promise<void> {
 
   if (state.token) void syncNow()
 }
+
+// For other features that talk to the same server with the same session
+// (partner mode).
+export { api as apiRequest }
+export const hasSession = () => Boolean(state.token) && status.phase !== 'signed-out'

@@ -12,6 +12,7 @@ import Habits from './pages/Habits'
 import Home from './pages/Home'
 import Journal from './pages/Journal'
 import Onboarding from './pages/Onboarding'
+import Partner from './pages/Partner'
 import RacePrep from './pages/RacePrep'
 import Running from './pages/Running'
 import RunEditor from './pages/RunEditor'
@@ -48,6 +49,7 @@ const ROUTES: [string, ComponentType<PageProps>][] = [
   ['/settings', Settings],
   ['/settings/:section', Settings],
   ['/account', Account],
+  ['/partner', Partner],
 ]
 
 function Router() {

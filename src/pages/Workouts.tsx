@@ -1,6 +1,6 @@
 // The HYROX week: every day of a Monday-to-Sunday week with its planned
 // sessions and their state. Past weeks stay browsable for backfilling.
-import { CalendarRange, ChevronLeft, ChevronRight, History, MapPin, Moon, Settings2 } from 'lucide-react'
+import { CalendarRange, ChevronLeft, ChevronRight, History, MapPin, Moon, Settings2, UsersRound } from 'lucide-react'
 import { useMemo } from 'react'
 import type { PageProps } from '../App'
 import { addDays, daysBetween, formatDuration, formatShort, fromISO, startOfWeek, today, weekDates, weekdayOf, WEEKDAYS_SHORT } from '../lib/dates'
@@ -212,6 +212,16 @@ export default function Workouts(_props: PageProps) {
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-medium">Race prep</span>
               <span className="block text-[13px] text-muted">The 8 stations, your gym substitutes, and what to practise elsewhere</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
+          </a>
+          <a href="#/partner" className="card mt-3 flex items-center gap-3.5 p-4 transition-colors hover:border-faint/60 active:scale-[.995]">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-workout/15 text-workout">
+              <UsersRound className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium">Doubles partner</span>
+              <span className="block text-[13px] text-muted">See each other’s week and keep each other on track</span>
             </span>
             <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
           </a>

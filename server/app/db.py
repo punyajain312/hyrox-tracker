@@ -51,6 +51,38 @@ CREATE TABLE IF NOT EXISTS records (
 );
 -- The pull query: WHERE user_id = ? AND seq > ? ORDER BY seq.
 CREATE INDEX IF NOT EXISTS records_user_seq_idx ON records (user_id, seq);
+
+-- Doubles partner mode (app/partner.py). A link is two rows, one per direction.
+CREATE TABLE IF NOT EXISTS partners (
+    user_id    uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    partner_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS partners_partner_idx ON partners (partner_id);
+
+CREATE TABLE IF NOT EXISTS partner_invites (
+    code_hash  text PRIMARY KEY,
+    user_id    uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS partner_invites_user_idx ON partner_invites (user_id);
+
+-- The summary each app shares with its partner (computed by the app).
+CREATE TABLE IF NOT EXISTS shares (
+    user_id    uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    data       jsonb NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS cheers (
+    id         bigserial PRIMARY KEY,
+    from_user  uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    to_user    uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    kind       text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS cheers_to_idx ON cheers (to_user, created_at);
+CREATE INDEX IF NOT EXISTS cheers_from_idx ON cheers (from_user);
 """
 
 # Arbitrary constant: serialises schema creation if two instances start at once
