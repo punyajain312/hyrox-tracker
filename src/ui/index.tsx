@@ -47,20 +47,25 @@ export const toneBgClass = (t: Tone) => toneBg[t]
 
 // ------------------------------------------------------------------ layout
 
-export function Card({ className, children, onClick, as: As = 'div' }: { className?: string; children: ReactNode; onClick?: () => void; as?: 'div' | 'section' | 'article' }) {
+// `tip` marks the element for a feature tour (ui/FeatureTour.tsx) to point at.
+export function Card({ className, children, onClick, as: As = 'div', tip }: { className?: string; children: ReactNode; onClick?: () => void; as?: 'div' | 'section' | 'article'; tip?: string }) {
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={cx('card w-full text-left transition-colors hover:border-faint/60 active:scale-[.995]', className)}>
+      <button type="button" data-tip={tip} onClick={onClick} className={cx('card w-full text-left transition-colors hover:border-faint/60 active:scale-[.995]', className)}>
         {children}
       </button>
     )
   }
-  return <As className={cx('card', className)}>{children}</As>
+  return (
+    <As data-tip={tip} className={cx('card', className)}>
+      {children}
+    </As>
+  )
 }
 
-export function Section({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Section({ title, action, children, className, tip }: { title: string; action?: ReactNode; children: ReactNode; className?: string; tip?: string }) {
   return (
-    <section className={cx('mt-7', className)}>
+    <section data-tip={tip} className={cx('mt-7', className)}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-[15px] font-semibold text-text">{title}</h2>
         {action}
@@ -240,12 +245,12 @@ export function Badge({ tone = 'text', children, className }: { tone?: Tone; chi
 // Input, Textarea and Select inside a Field take their accessible name from it.
 const FieldLabel = createContext<string | null>(null)
 
-export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
+export function Field({ label, hint, children, className, tip }: { label: string; hint?: ReactNode; children: ReactNode; className?: string; tip?: string }) {
   const id = useId()
   const box = useRef<HTMLDivElement>(null)
   const focusFirst = useCallback(() => box.current?.querySelector<HTMLElement>('input:not([type=checkbox]):not([type=radio]), textarea, select')?.focus(), [])
   return (
-    <div ref={box} role="group" aria-labelledby={id} className={cx('block min-w-0', className)}>
+    <div ref={box} role="group" aria-labelledby={id} data-tip={tip} className={cx('block min-w-0', className)}>
       <span id={id} onClick={focusFirst} className="mb-1.5 block cursor-default text-[13px] font-medium text-muted">
         {label}
       </span>

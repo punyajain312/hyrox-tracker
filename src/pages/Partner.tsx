@@ -10,6 +10,7 @@ import { useSyncStatus } from '../lib/sync'
 import { distance } from '../lib/units'
 import { Button, Card, confirm, cx, PageHeader, Section } from '../ui'
 import { ago } from '../ui/SyncStatus'
+import { FeatureTour, TourButton } from '../ui/FeatureTour'
 
 // ------------------------------------------------------------------ bits
 
@@ -143,7 +144,16 @@ export default function Partner(_props: PageProps) {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Partner" subtitle="Keep each other on track" backTo="/" />
+      <PageHeader title="Partner" subtitle="Keep each other on track" backTo="/" actions={signedIn && !p.partner ? <TourButton id="partner" /> : undefined} />
+      <FeatureTour
+        id="partner"
+        enabled={signedIn && !p.partner}
+        steps={[
+          { target: 'partner-invite', title: 'Invite a friend', text: 'Create a code and send it. It works for 48 hours.' },
+          { target: 'partner-join', title: 'Or join theirs', text: 'If your friend sent you a code, type it here and tap Join.' },
+          { target: 'partner-shared', title: 'Only a summary is shared', text: 'Your partner sees your streak and how many habits you did, never their names, notes or journal. Either of you can unlink any time.' },
+        ]}
+      />
       {!signedIn ? <NeedsAccount you={you} /> : p.partner ? <Linked you={you} /> : <NotLinked you={you} />}
     </div>
   )
@@ -173,7 +183,7 @@ function WhatIsShared() {
     ...(training ? ['Your training week: sessions done, missed and planned', 'Running distance this week and your last run', 'Your last HYROX session: rounds, time and how hard it felt'] : []),
   ]
   return (
-    <Section title="What your partner sees">
+    <Section title="What your partner sees" tip="partner-shared">
       <Card className="p-4">
         <ul className="space-y-2 text-[14px]">
           {items.map((x) => (
@@ -248,7 +258,7 @@ function NotLinked({ you }: { you: string }) {
 
   return (
     <>
-      <Card className="relative overflow-hidden p-6 text-center">
+      <Card className="relative overflow-hidden p-6 text-center" tip="partner-invite">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(60%_80%_at_50%_0%,rgb(var(--done)/0.16),transparent_70%)]" aria-hidden />
         <div className="relative">
           <Pair you={you} partner="?" linked={false} />
@@ -283,7 +293,7 @@ function NotLinked({ you }: { you: string }) {
         </div>
       </Card>
 
-      <Section title="Got a code from your partner?">
+      <Section title="Got a code from your partner?" tip="partner-join">
         <form onSubmit={join} className="flex gap-2">
           <input
             value={code}

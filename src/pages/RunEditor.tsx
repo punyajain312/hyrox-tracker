@@ -11,6 +11,7 @@ import type { AppData, RunLog, RunType, SessionTemplate } from '../lib/types'
 import { distance, distanceToKm, distanceValue, pace } from '../lib/units'
 import { Button, confirm, cx, DateTimeInput, Field, IconButton, Input, PageHeader, Segmented, Select, Textarea } from '../ui'
 import { isISODate, NotFound, parseSplitTime, planLine, RUN_TYPES, trimNum } from './workout/shared'
+import { FeatureTour, TourButton } from '../ui/FeatureTour'
 
 function parseNum(text: string): number | null {
   const t = text.trim().replace(',', '.')
@@ -198,11 +199,19 @@ function RunForm({ initial, isNew, data, onSaved }: { initial: RunLog; isNew: bo
 
   return (
     <>
-      <PageHeader title={isNew ? 'Log run' : 'Edit run'} subtitle={isNew ? 'Distance and time are all you need.' : formatLong(base.date)} backTo="/running" />
+      <PageHeader title={isNew ? 'Log run' : 'Edit run'} subtitle={isNew ? 'Distance and time are all you need.' : formatLong(base.date)} backTo="/running" actions={isNew ? <TourButton id="run-new" /> : undefined} />
+      <FeatureTour
+        id="run-new"
+        enabled={isNew}
+        steps={[
+          { target: 'run-basics', title: 'Distance and time', text: 'Enter how far and how long. Your pace is worked out for you, and personal bests update by themselves.' },
+          { target: 'run-plan', title: 'Link it to your plan', text: 'Pick the planned run it was, so that day counts as done on Home and in your week.' },
+        ]}
+      />
 
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
         <div className="flex flex-col gap-3">
-          <div className="card flex flex-col gap-4 p-4">
+          <div className="card flex flex-col gap-4 p-4" data-tip="run-basics">
             <div>
               <Field label="Date">
                 <DateTimeInput type="date" value={date} max={now} onChange={changeDate} invalid={Boolean(dateProblem)} />
@@ -263,7 +272,7 @@ function RunForm({ initial, isNew, data, onSaved }: { initial: RunLog; isNew: bo
           </div>
 
           <div className="card p-4">
-            <Field label="Planned session" hint={daySessions.length ? undefined : 'No run is planned on this day.'}>
+            <Field tip="run-plan" label="Planned session" hint={daySessions.length ? undefined : 'No run is planned on this day.'}>
               <Select value={templateId} onChange={changeTemplate} options={options} />
             </Field>
             {clash && (

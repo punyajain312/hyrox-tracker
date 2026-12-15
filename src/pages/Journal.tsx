@@ -8,6 +8,7 @@ import { actions, toast, useData } from '../lib/store'
 import type { AppData, ISODate, JournalEntry } from '../lib/types'
 import { Button, Card, Field, IconButton, PageHeader, Textarea, confirm, cx, type Tone } from '../ui'
 import { NotFound, isValidDate, relativeDay } from './home/habitHelpers'
+import { FeatureTour, TourButton } from '../ui/FeatureTour'
 
 type Mood = NonNullable<JournalEntry['mood']>
 type TextKey = 'day' | 'accomplished' | 'workout' | 'energy' | 'improve' | 'notes'
@@ -117,7 +118,14 @@ function JournalDay({ date, now }: { date: ISODate; now: ISODate }) {
 
   return (
     <div>
-      <PageHeader title="Journal" subtitle="A few honest lines at the end of the day." />
+      <PageHeader title="Journal" subtitle="A few honest lines at the end of the day." actions={<TourButton id="journal" />} />
+      <FeatureTour
+        id="journal"
+        steps={[
+          { target: 'journal-day', title: 'Pick the day', text: 'It opens on today. Use the arrows to go back and fill in a day you missed.' },
+          { target: 'journal-entry', title: 'Two minutes is enough', text: 'Choose a mood and write a few lines: what went well, what to change. A habit linked to the journal ticks itself when you save.' },
+        ]}
+      />
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
         <form
@@ -128,7 +136,7 @@ function JournalDay({ date, now }: { date: ISODate; now: ISODate }) {
           }}
           className="min-w-0"
         >
-          <Card className="mb-4 p-2">
+          <Card className="mb-4 p-2" tip="journal-day">
             <div className="flex items-center justify-between gap-2">
               <IconButton label="Previous day" className="size-11" onClick={() => void leave(addDays(date, -1))}>
                 <ChevronLeft className="size-5" />
@@ -146,7 +154,7 @@ function JournalDay({ date, now }: { date: ISODate; now: ISODate }) {
             </div>
           </Card>
 
-          <Card className="p-5">
+          <Card className="p-5" tip="journal-entry">
             <fieldset>
               <legend className="mb-2 text-[13px] font-medium text-muted">Mood</legend>
               <div role="radiogroup" aria-label="Mood" className="grid grid-cols-5 gap-2">

@@ -27,6 +27,7 @@ import {
   workoutProgress,
   type RepsUnit,
 } from './workout/shared'
+import { FeatureTour, TourButton } from '../ui/FeatureTour'
 
 // --------------------------------------------------------------- round timer
 
@@ -355,7 +356,16 @@ function SessionView({
 
   return (
     <>
+      <FeatureTour
+        id="workout-session"
+        steps={[
+          { title: 'Start when you begin', text: 'Tap Start to time the session. The timer keeps running if you leave this page.' },
+          { title: 'Tick as you go', text: 'Tick each set or station when it is done; the numbers you used last time are shown to beat. HYROX rounds have their own round and rest timer.' },
+          { title: 'Finish and rate it', text: 'Tap Finish workout, then rate how hard it felt. The app uses that to suggest when to step up.' },
+        ]}
+      />
       <PageHeader
+        actions={<TourButton id="workout-session" />}
         title={log.title}
         backTo="/workouts"
         subtitle={

@@ -122,3 +122,17 @@ html[data-tour] nav[aria-label='Main'] a[aria-current]::after {
     animation: none;
   }
 }
+
+/* Feature tours (ui/FeatureTour.tsx): the part being explained glows. */
+[data-tip-active] {
+  position: relative;
+  z-index: 21;
+  border-radius: 18px;
+  /* An outline with an offset leaves room around text-only sections. */
+  outline: 2px solid rgb(var(--done) / 0.85);
+  outline-offset: 5px;
+  box-shadow: 0 0 40px rgb(var(--done) / 0.3);
+  transition:
+    outline-color 0.3s,
+    box-shadow 0.3s;
+}

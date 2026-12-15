@@ -10,6 +10,7 @@ import { Badge, Button, Card, CheckCircle, IconButton, PageHeader, ProgressBar, 
 import { HabitIcon } from '../ui/icons'
 import { ButtonLink, NotFound, counterStep, doneThisWeek, isAutoDone, linkInfo, relativeDay, scheduleSummary, targetSummary } from './home/habitHelpers'
 import { toggleHabit } from './home/HabitRow'
+import { FeatureTour, TourButton } from '../ui/FeatureTour'
 
 export default function HabitDetail({ params }: PageProps) {
   const data = useData()
@@ -94,14 +95,25 @@ function Detail({ data, habit: h }: { data: AppData; habit: Habit }) {
         }
         backTo="/habits"
         actions={
-          <ButtonLink href={`#/habits/${h.id}/edit`} icon={<Pencil className="size-4" />}>
-            Edit
-          </ButtonLink>
+          <>
+            <TourButton id="habit-detail" />
+            <ButtonLink href={`#/habits/${h.id}/edit`} icon={<Pencil className="size-4" />}>
+              Edit
+            </ButtonLink>
+          </>
         }
+      />
+      <FeatureTour
+        id="habit-detail"
+        steps={[
+          { target: 'habit-stats', title: 'Your streaks', text: 'Your current and best streak for this habit, and how often you have done it lately.' },
+          { target: 'habit-calendar', title: 'Every day at a glance', text: 'Each month shows the days you did it and the ones you missed.' },
+          { target: 'habit-notes', title: 'Notes', text: 'Add a quick note on any day: what helped, what got in the way.' },
+        ]}
       />
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-        <Card className="p-5">
+        <Card className="p-5" tip="habit-stats">
           <div className="flex items-start gap-4">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-done/15 text-done">
               <HabitIcon name={h.icon} className="size-6" />
@@ -250,7 +262,7 @@ function MonthCard({ data, habit: h, now, first }: { data: AppData; habit: Habit
   const counts = cells.reduce((acc, c) => ((acc[c.s] = (acc[c.s] ?? 0) + 1), acc), {} as Partial<Record<DayState, number>>)
 
   return (
-    <Section title="Calendar">
+    <Section title="Calendar" tip="habit-calendar">
       <Card className="p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <IconButton label="Previous month" className="size-11 disabled:opacity-25" disabled={month <= startOfMonth(first)} onClick={() => setMonth(addMonths(month, -1))}>
@@ -366,7 +378,7 @@ function Notes({ data, habit: h, now }: { data: AppData; habit: Habit; now: ISOD
   )
 
   return (
-    <Section title="Notes">
+    <Section title="Notes" tip="habit-notes">
       <div ref={editorRef}>
         {noteDate ? (
           <NoteEditor key={noteDate} data={data} habit={h} date={noteDate} now={now} onDone={() => setNoteDate(null)} />

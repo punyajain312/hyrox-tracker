@@ -8,6 +8,7 @@ import { Badge, Button, Card, DayPicker, Field, Input, NumberStepper, PageHeader
 import { HABIT_ICONS, HabitIcon } from '../ui/icons'
 import { trainingOn } from '../lib/logic'
 import { LINKS, NotFound, linkInfo, scheduleSummary } from './home/habitHelpers'
+import { FeatureTour, TourButton } from '../ui/FeatureTour'
 
 type SchedType = HabitSchedule['type']
 type Mode = 'check' | 'count'
@@ -137,13 +138,25 @@ function EditorForm({ initial }: { initial?: Habit }) {
     >
       <PageHeader
         title={isNew ? 'New habit' : 'Edit habit'}
+        actions={isNew ? <TourButton id="habit-new" /> : undefined}
         subtitle={saved?.archived ? <Badge tone="rest">Archived</Badge> : undefined}
         backTo={isNew ? '/habits' : `/habits/${initial?.id}`}
+      />
+      <FeatureTour
+        id="habit-new"
+        enabled={isNew}
+        steps={[
+          { target: 'name', title: 'Name your habit', text: 'Small and specific works best, like “Read 10 pages” or “Walk after lunch”. Pick an icon to spot it at a glance.' },
+          { target: 'schedule', title: 'Choose when it is due', text: 'Every day, chosen days, or a number of times a week. It only shows on Home on the days it is due.' },
+          { target: 'target', title: 'A tick or a count', text: 'Leave the target at 1 for a simple tick. Set a number and a unit, like 8 glasses, to count up through the day.' },
+          { target: 'link', title: 'Let it tick itself', text: 'Link it to your water, sleep or journal log and it completes on its own when you reach the goal.' },
+          { title: 'Save it', text: 'Tap Add habit. It shows on Home today, and your streak starts with the first tick.' },
+        ]}
       />
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-6">
-          <Card className="p-5">
+          <Card className="p-5" tip="name">
             <Field label="Name">
               <Input
                 value={draft.name}
@@ -181,7 +194,7 @@ function EditorForm({ initial }: { initial?: Habit }) {
             </Group>
           </Card>
 
-          <Card className="p-5">
+          <Card className="p-5" tip="schedule">
             <Group label="Schedule">
               <Segmented<SchedType>
                 label="Schedule"
@@ -215,7 +228,7 @@ function EditorForm({ initial }: { initial?: Habit }) {
             </Group>
           </Card>
 
-          <Card className="p-5">
+          <Card className="p-5" tip="target">
             <Group label="Daily target">
               <Segmented<Mode>
                 label="Daily target"
@@ -252,7 +265,7 @@ function EditorForm({ initial }: { initial?: Habit }) {
             </Group>
           </Card>
 
-          <Card className="p-5">
+          <Card className="p-5" tip="link">
             <Group label="Auto-complete" hint="Tick this habit for you from what you already log.">
               <div role="radiogroup" aria-label="Auto-complete" className="-mx-2 flex flex-col">
                 {LINKS.filter((l) => trainingOn(data) || (l !== 'workout' && l !== 'run') || draft.link === l).map((l: HabitLink) => {

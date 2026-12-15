@@ -195,6 +195,8 @@ export interface Settings {
   // Workouts, running and the training plan. Missing means on (data from
   // before the switch existed); new starts begin with it off: a habit tracker.
   training?: boolean
+  // Feature tours already shown (ui/FeatureTour.tsx), so each shows once.
+  tipsSeen?: string[]
 }
 
 export type Onboarding = 'start' | 'habits' | 'tour' | 'done'

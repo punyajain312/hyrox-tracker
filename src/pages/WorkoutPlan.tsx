@@ -10,6 +10,7 @@ import type { AppData, DayPlan, RunType, SessionKind, SessionTemplate, StationId
 import { distance, distanceToKm, distanceValue } from '../lib/units'
 import { Badge, Button, confirm, cx, Field, IconButton, Input, NumberStepper, PageHeader, Section, Segmented, Select, Sheet, Textarea } from '../ui'
 import { KIND_LABEL, KindIcon, KindTile, LinkButton, REPS_UNITS, RUN_TYPE_LABEL, RUN_TYPES, repsStep, type RepsUnit } from './workout/shared'
+import { FeatureTour, TourButton } from '../ui/FeatureTour'
 
 // A plain summary of what a session asks for (not tied to a date).
 function templateSummary(t: SessionTemplate, s: AppData['settings']): string {
@@ -49,7 +50,14 @@ export default function WorkoutPlan(_props: PageProps) {
 
   return (
     <>
-      <PageHeader title="Training plan" subtitle="Your weekly schedule and the sessions in it" backTo="/workouts" />
+      <PageHeader title="Training plan" subtitle="Your weekly schedule and the sessions in it" backTo="/workouts" actions={<TourButton id="plan" />} />
+      <FeatureTour
+        id="plan"
+        steps={[
+          { target: 'plan-week', title: 'Your week', text: 'Each day lists its sessions. Tap a day to change what is on it, or make it a rest day.' },
+          { target: 'plan-sessions', title: 'Your sessions', text: 'Edit a session to change its exercises, sets, rounds and rest. Exercises that train a HYROX station have a Swap menu with other gym options.' },
+        ]}
+      />
 
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
         <div>
@@ -73,7 +81,7 @@ export default function WorkoutPlan(_props: PageProps) {
             </LinkButton>
           </div>
 
-          <Section title="Weekly schedule">
+          <Section title="Weekly schedule" tip="plan-week">
             <ul className="flex flex-col gap-2">
               {data.week.map((d) => {
                 const sessions = d.sessionIds.map((id) => data.templates.find((t) => t.id === id)).filter((t): t is SessionTemplate => Boolean(t))
@@ -114,6 +122,7 @@ export default function WorkoutPlan(_props: PageProps) {
 
         <div className="lg:mt-0">
           <Section
+            tip="plan-sessions"
             title="Sessions"
             className="lg:mt-0"
             action={

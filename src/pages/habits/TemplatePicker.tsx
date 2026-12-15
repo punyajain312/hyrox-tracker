@@ -61,6 +61,7 @@ export function TemplatePicker({ data, selected, onChange }: { data: AppData; se
 
   return (
     <div>
+      <div data-tip="routines">
       <h2 className="text-[15px] font-semibold">Popular routines</h2>
       <p className="mt-0.5 text-[13px] text-muted">The ones going round on reels. One tap adds the whole set.</p>
       <div className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden">
@@ -69,6 +70,8 @@ export function TemplatePicker({ data, selected, onChange }: { data: AppData; se
         ))}
       </div>
 
+      </div>
+      <div data-tip="singles">
       <h2 className="mt-5 text-[15px] font-semibold">Or pick habits one by one</h2>
       <div role="tablist" aria-label="Habit categories" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden">
         {[{ id: 'all' as const, label: 'All' }, ...CATEGORIES].map((c) => (
@@ -86,6 +89,7 @@ export function TemplatePicker({ data, selected, onChange }: { data: AppData; se
             {c.label}
           </button>
         ))}
+      </div>
       </div>
 
       <div className="mt-3 space-y-5">
