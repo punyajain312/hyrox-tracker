@@ -14,7 +14,7 @@
 // same record is still queued.
 import { useSyncExternalStore } from 'react'
 import { applyChanges, diffAgainst, fingerprint, recKey, toRecords, type Change } from './records'
-import { applyRemote, getData, kvGet, kvSet, subscribeData, toast } from './store'
+import { actions, applyRemote, getData, kvGet, kvSet, subscribeData, toast } from './store'
 
 const STATE_KEY = 'sync'
 const BATCH = 500
@@ -279,6 +279,8 @@ function applyIncoming(changes: Change[]) {
     if (!same) apply.push(ch)
   }
   if (apply.length) applyRemote((draft) => applyChanges(draft, apply))
+  // A stale device may have sent "training off" for an account with training history.
+  if (apply.some((ch) => ch.c === 'settings')) queueMicrotask(() => actions.restoreTrainingIfHidden())
   // The shadow now matches what is stored, so these are not sent back.
   const after = toRecords(getData())
   for (const ch of changes) {

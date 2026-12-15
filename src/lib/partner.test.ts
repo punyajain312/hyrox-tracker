@@ -11,6 +11,7 @@ describe('partner summary', () => {
     const d = withBuiltIns()
     d.settings.name = 'Punya'
     d.settings.planStart = '2026-12-14'
+    for (const h of d.habits) h.createdAt = '2026-12-01' // existed before the test week, whatever today is
     d.habitLogs[`wake|${TUE}`] = { habitId: 'wake', date: TUE, value: 1, done: true, note: 'SECRET-NOTE' }
     d.journal[TUE] = { date: TUE, text: 'SECRET-JOURNAL', mood: null, updatedAt: 1 } as never
     d.workouts[workoutKey('2026-12-13', 'hyrox')] = {

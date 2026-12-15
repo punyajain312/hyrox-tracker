@@ -195,6 +195,9 @@ export interface Settings {
   // Workouts, running and the training plan. Missing means on (data from
   // before the switch existed); new starts begin with it off: a habit tracker.
   training?: boolean
+  // Set when the person flips the switch themselves, so a deliberate "off" is
+  // never undone by restoreTrainingIfHidden (store.ts).
+  trainingChosen?: boolean
   // Feature tours already shown (ui/FeatureTour.tsx), so each shows once.
   tipsSeen?: string[]
 }

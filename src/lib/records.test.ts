@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultData } from './defaults'
+import { withBuiltIns } from './testData'
 import { applyChanges, diffAgainst, fingerprint, stableStringify, toRecords, type Change } from './records'
 import type { AppData } from './types'
 
@@ -93,5 +94,26 @@ describe('change detection', () => {
     expect(changes.map((c) => `${c.c}:${c.id}:${c.d}`).sort()).toEqual(['journal:2026-12-14:true', 'run:r2:false'])
     expect(changes.every((c) => c.t === 12)).toBe(true)
     expect(diffAgainst(toRecords(e), shadow, 13)).toEqual([])
+  })
+})
+
+describe('settings merge: fields where missing has a meaning', () => {
+  it('an older account record turns a new device back to training on and setup done', () => {
+    const local = withBuiltIns()
+    local.settings.training = false // a brand-new device
+    local.settings.onboarding = 'start'
+    const old = { ...withBuiltIns().settings, name: 'Punya' } as Record<string, unknown>
+    delete old.training
+    delete old.onboarding
+    applyChanges(local, [{ c: 'settings', id: 'settings', data: old, t: 2, d: false }])
+    expect(local.settings.name).toBe('Punya')
+    expect('training' in local.settings).toBe(false) // missing = on
+    expect('onboarding' in local.settings).toBe(false) // missing = done
+  })
+
+  it('an explicit value still wins', () => {
+    const local = withBuiltIns()
+    applyChanges(local, [{ c: 'settings', id: 'settings', data: { ...local.settings, training: false, trainingChosen: true }, t: 2, d: false }])
+    expect(local.settings.training).toBe(false)
   })
 })

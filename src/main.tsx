@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
-import { initStore } from './lib/store'
+import { actions, initStore } from './lib/store'
 import { initPartner } from './lib/partner'
 import { initSync } from './lib/sync'
 import { initTelemetry } from './lib/telemetry'
@@ -13,7 +13,10 @@ initTelemetry()
 // the defaults.
 void initStore()
   .then(() => initSync())
-  .then(() => initPartner())
+  .then(() => {
+    actions.restoreTrainingIfHidden()
+    initPartner()
+  })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

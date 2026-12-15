@@ -93,7 +93,7 @@ function SettingsHome() {
             <Switch
               checked={training}
               onChange={(v) => {
-                save({ training: v })
+                actions.setTraining(v)
                 toast(v ? 'Workouts and Running are back in the tab bar' : 'Training hidden. Your workouts and runs are kept.', 'success')
               }}
               label="Workouts and running"

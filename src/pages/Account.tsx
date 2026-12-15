@@ -130,6 +130,7 @@ function Welcome({ status, firstRun = false }: { status: SyncStatus; firstRun?: 
           actions.setOnboarding('done')
           actions.updateSettings({ training: true })
         }
+        actions.restoreTrainingIfHidden()
         if (firstRun) navigate('/', { replace: true })
         toast(r.downloaded ? 'Signed in. Your data from your other devices is here.' : 'You are all set. Everything is backed up.', 'success', 4500)
       }

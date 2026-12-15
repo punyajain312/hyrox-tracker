@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import { today } from './dates'
 import { defaultData, upgradePlan } from './defaults'
-import { habitKey, lastPerformance, lastRoundWeight, newlyEarned, workoutKey, ACHIEVEMENTS } from './logic'
+import { trainingWronglyHidden, habitKey, lastPerformance, lastRoundWeight, newlyEarned, workoutKey, ACHIEVEMENTS } from './logic'
 import type {
   AppData,
   DayPlan,
@@ -489,6 +489,22 @@ export const actions = {
   // habits and nothing logged, start clean so the account begins empty.
   cleanStartIfUntouched() {
     if (isUntouched(data)) update((d) => cleanStart(d))
+  },
+  // Workouts and running hidden although this account has training history,
+  // and nobody switched it off on purpose: switch it back on (repairs data hit
+  // by a sync bug of 15 Dec 2026, where a new device's default leaked in).
+  restoreTrainingIfHidden(): boolean {
+    if (!trainingWronglyHidden(data)) return false
+    update((d) => {
+      d.settings.training = true
+    })
+    return true
+  },
+  setTraining(on: boolean) {
+    update((d) => {
+      d.settings.training = on
+      d.settings.trainingChosen = true
+    })
   },
   setOnboarding(step: Onboarding) {
     if (step !== 'start' && step !== data.settings.onboarding) report(`onboarding_${step}`)

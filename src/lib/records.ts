@@ -43,6 +43,12 @@ export function splitKey(key: string): { c: Collection; id: string } {
 // granted per browser.
 const DEVICE_ONLY: (keyof Settings)[] = ['notificationsEnabled']
 
+// Settings where "missing" has a meaning (training on, setup done). A record
+// without them must clear them here too; otherwise a new device's first-run
+// values (training off, setup pending) would survive the merge and be synced
+// back into an existing account.
+const ABSENT_MEANS_DEFAULT: (keyof Settings)[] = ['training', 'onboarding']
+
 export function toRecords(data: AppData): Map<string, Rec> {
   const out = new Map<string, Rec>()
   const put = (c: Collection, id: string, value: unknown) => out.set(recKey(c, id), { c, id, data: value })
@@ -87,7 +93,9 @@ export function applyChanges(draft: AppData, changes: Change[]): void {
         if (!del && isObj(v)) {
           const keep: Partial<Settings> = {}
           for (const k of DEVICE_ONLY) (keep as Record<string, unknown>)[k] = draft.settings[k]
-          draft.settings = { ...draft.settings, ...(v as Partial<Settings>), ...keep }
+          const next: Settings = { ...draft.settings, ...(v as Partial<Settings>), ...keep }
+          for (const k of ABSENT_MEANS_DEFAULT) if (!(k in v)) delete next[k]
+          draft.settings = next
         }
         break
       case 'habit':

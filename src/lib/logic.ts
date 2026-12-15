@@ -39,6 +39,14 @@ export const workoutKey = (date: ISODate, templateId: string) => `${date}|${temp
 // sessions, so every training feature quietly drops out.
 export const trainingOn = (data: AppData) => data.settings.training !== false
 
+// Training is hidden although there is training history and nobody switched
+// it off on purpose (see actions.restoreTrainingIfHidden).
+export function trainingWronglyHidden(data: AppData): boolean {
+  const s = data.settings
+  if (s.training !== false || s.trainingChosen) return false
+  return Object.keys(data.workouts).length > 0 || data.runs.length > 0
+}
+
 export function sessionsFor(data: AppData, date: ISODate): SessionTemplate[] {
   if (!trainingOn(data)) return []
   const plan = data.week[weekdayOf(date)]

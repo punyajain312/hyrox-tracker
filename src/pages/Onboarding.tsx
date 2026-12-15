@@ -94,7 +94,7 @@ export default function Onboarding() {
                   <div className="text-[15px] font-medium">Also track workouts and runs</div>
                   <div className="mt-0.5 text-[13px] text-muted">A weekly training plan, gym sessions and running. You can change this later in Settings.</div>
                 </div>
-                <Switch checked={training} onChange={(v) => actions.updateSettings({ training: v })} label="Also track workouts and runs" />
+                <Switch checked={training} onChange={(v) => actions.setTraining(v)} label="Also track workouts and runs" />
               </div>
               {training && (
               <div className="grid grid-cols-2 gap-3 motion-safe:animate-fadeUp">
