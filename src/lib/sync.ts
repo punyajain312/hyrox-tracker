@@ -454,3 +454,6 @@ export async function initSync(): Promise<void> {
 // (partner mode).
 export { api as apiRequest }
 export const hasSession = () => Boolean(state.token) && status.phase !== 'signed-out'
+
+// Whether creating an account needs a code ("code"), not ("open"), or is off.
+export const fetchSignupMode = () => api<{ signup: 'open' | 'code' | 'closed' }>('/api/info').then((r) => r.signup)

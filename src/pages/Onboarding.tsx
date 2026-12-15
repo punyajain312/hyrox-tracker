@@ -4,6 +4,7 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { navigate } from '../lib/router'
+import { report } from '../lib/telemetry'
 import { actions, toast, useData } from '../lib/store'
 import { Button, cx, Segmented } from '../ui'
 import { AppMark } from './Account'
@@ -29,6 +30,7 @@ export default function Onboarding() {
   const [selected, setSelected] = useState<string[]>([])
 
   const skip = () => {
+    report('onboarding_skipped')
     actions.setOnboarding('done')
     navigate('/', { replace: true })
   }

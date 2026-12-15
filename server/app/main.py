@@ -39,7 +39,8 @@ from .auth import (
 from .config import Settings, load_settings
 from .db import ensure_schema, open_pool, user_lock_key
 from .ratelimit import SlidingWindowLimiter, client_ip
-from . import partner
+from . import events, partner
+from .events import EventRequest
 from .partner import CheerRequest, JoinRequest, ShareRequest
 from .sync import SyncRequest, run_sync
 
@@ -233,7 +234,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.pool = pool
             log.info(
                 "started: sign-up %s, %d allowed origin(s)",
-                "open" if settings.signup_code else "closed",
+                "open to all" if settings.signup_open else "with a code" if settings.signup_code else "closed",
                 len(settings.allowed_origins),
             )
             yield
@@ -255,6 +256,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.partner_limiter = SlidingWindowLimiter(limit=10, window_seconds=600)
     app.state.share_limiter = SlidingWindowLimiter(limit=60, window_seconds=60)
     app.state.cheer_limiter = SlidingWindowLimiter(limit=30, window_seconds=3600)
+    # Anonymous events: 30 per 10 minutes per client IP, and 3000 an hour in total.
+    app.state.event_limiter = SlidingWindowLimiter(limit=30, window_seconds=600)
+    app.state.event_total_limiter = SlidingWindowLimiter(limit=3000, window_seconds=3600)
 
     # Added first = inner. CORS is outermost, so even a 413 carries CORS headers.
     app.add_middleware(CatchUnexpectedErrors)
@@ -284,6 +288,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse({"status": "error", "db": "unavailable"}, status_code=503)
         return {"status": "ok", "db": "ok"}
 
+    @app.get("/api/info")
+    def info():
+        # Lets the app show or hide the sign-up code field.
+        signup = "open" if settings.signup_open else "code" if settings.signup_code else "closed"
+        return {"signup": signup}
+
+    @app.post("/api/events", status_code=204)
+    def event(body: EventRequest, request: Request):
+        _check(request.app.state.event_limiter, f"event:{client_ip(request)}", "Too many reports.")
+        _check(request.app.state.event_total_limiter, "events", "Too many reports.")
+        events.record(request.app.state.pool, body)
+        return Response(status_code=204)
+
+    @app.get("/api/admin/events")
+    def admin_events(request: Request, days: int = 30):
+        given = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        if not settings.admin_token or not hmac.compare_digest(given.encode(), settings.admin_token.encode()):
+            raise HTTPException(status_code=404, detail="Not found.")
+        return events.summary(request.app.state.pool, max(1, min(days, 90)))
+
     @app.get("/", include_in_schema=False)
     def root():
         # Opening the server's address in a browser shows this instead of a 404.
@@ -292,11 +316,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/auth/register", status_code=201, dependencies=[Depends(_auth_limit("register"))])
     def register(body: RegisterRequest, request: Request):
         _check(request.app.state.signup_limiter, "signup", "Too many sign-up attempts. Try again later.")
-        if not settings.signup_code:
-            raise HTTPException(status_code=403, detail="Sign-up is closed.")
-        # Constant-time comparison: the response time does not leak how much of the code matched.
-        if not hmac.compare_digest(body.code.encode(), settings.signup_code.encode()):
-            raise HTTPException(status_code=403, detail="Wrong sign-up code.")
+        if not settings.signup_open:
+            if not settings.signup_code:
+                raise HTTPException(status_code=403, detail="Sign-up is closed.")
+            # Constant-time comparison: the response time does not leak how much of the code matched.
+            if not hmac.compare_digest(body.code.encode(), settings.signup_code.encode()):
+                raise HTTPException(status_code=403, detail="Wrong sign-up code.")
 
         password_hash = hash_password(body.password)  # before borrowing a DB connection
         with request.app.state.pool.connection() as conn, conn.transaction():

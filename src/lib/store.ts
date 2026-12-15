@@ -21,6 +21,7 @@ import type {
   WorkoutLog,
 } from './types'
 import { addTemplates, cleanStart, isUntouched } from './habitTemplates'
+import { report } from './telemetry'
 
 // ------------------------------------------------------------------ storage
 
@@ -143,7 +144,10 @@ export async function initStore(): Promise<void> {
     }
     data = recordEarned(migrate(raw))
     // A brand-new install opens on the welcome screen.
-    if (raw == null) data.settings.onboarding = 'start'
+    if (raw == null) {
+      data.settings.onboarding = 'start'
+      report('onboarding_start')
+    }
     load = { status: 'ready', backend }
     if (raw == null) scheduleSave()
     navigator.storage?.persist?.().catch(() => undefined)
@@ -486,6 +490,7 @@ export const actions = {
     if (isUntouched(data)) update((d) => cleanStart(d))
   },
   setOnboarding(step: Onboarding) {
+    if (step !== 'start' && step !== data.settings.onboarding) report(`onboarding_${step}`)
     update((d) => {
       d.settings.onboarding = step
     })

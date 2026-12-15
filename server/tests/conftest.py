@@ -95,8 +95,16 @@ def make_client(database_url):
     """Build a fresh app (fresh rate limiters) and a TestClient that ran its startup."""
     opened: list[TestClient] = []
 
-    def make(signup_code: str = SIGNUP_CODE) -> TestClient:
-        app = create_app(Settings(database_url=database_url, signup_code=signup_code, allowed_origins=(ORIGIN,)))
+    def make(signup_code: str = SIGNUP_CODE, signup_open: bool = False, admin_token: str = "") -> TestClient:
+        app = create_app(
+            Settings(
+                database_url=database_url,
+                signup_code=signup_code,
+                allowed_origins=(ORIGIN,),
+                signup_open=signup_open,
+                admin_token=admin_token,
+            )
+        )
         client = TestClient(app)
         client.__enter__()  # runs the lifespan: opens the pool, creates the schema
         opened.append(client)

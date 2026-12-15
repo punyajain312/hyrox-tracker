@@ -87,3 +87,9 @@ Limits per account: invite and join 10 per 10 minutes, share 60 a minute, cheers
 - `DATABASE_URL`: PostgreSQL connection string (Neon in production; `sslmode=require` there).
 - `SIGNUP_CODE`: the private code needed to create an account. Empty = sign-up closed.
 - `ALLOWED_ORIGINS`: e.g. `https://punyajain312.github.io,http://localhost:5173`.
+
+### Launch extras
+- `GET /api/info` → `{"signup": "open" | "code" | "closed"}`, so the app can hide the code field.
+- `POST /api/events` `{name, detail?, version?, device?}` → 204. Anonymous crash reports and usage counts (server/app/events.py): known event names only, detail at most 600 characters with emails and token-like strings masked, no user id or IP stored, kept 90 days. 30 per 10 minutes per IP, 3000 an hour in total.
+- `GET /api/admin/events?days=30` with `Authorization: Bearer <ADMIN_TOKEN>` → counts per event, top errors, number of accounts and partner links. 404 when ADMIN_TOKEN is unset or wrong.
+- `SIGNUP_OPEN=true` lets anyone register without a code (the sign-up limits still apply).

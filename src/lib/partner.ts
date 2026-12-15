@@ -9,6 +9,7 @@ import { today, weekDates } from './dates'
 import { completedWorkouts, completion, currentStreak, sessionsFor, sessionState, weekKm, type SessionState } from './logic'
 import { getData, subscribeData, toast } from './store'
 import { apiRequest, getSyncStatus, hasSession } from './sync'
+import { report } from './telemetry'
 import type { AppData, ISODate, SessionKind } from './types'
 
 // ------------------------------------------------------------- the summary
@@ -187,6 +188,7 @@ export async function createInvite(): Promise<void> {
 
 export async function joinPartner(code: string): Promise<void> {
   await apiRequest('/api/partner/join', { code })
+  report('partner_linked')
   set({ invite: null })
   await refreshPartner()
 }

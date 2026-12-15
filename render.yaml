@@ -18,5 +18,9 @@ services:
         sync: false                 #   sync: false = typed into the dashboard, never stored in git
       - key: SIGNUP_CODE            # secret: private code needed to create an account; empty = sign-up closed
         sync: false
+      - key: SIGNUP_OPEN            # "true" = anyone can create an account without a code
+        sync: false
+      - key: ADMIN_TOKEN            # secret: long random string for GET /api/admin/events; empty = off
+        sync: false
       - key: ALLOWED_ORIGINS        # browser origins allowed by CORS (comma-separated)
         value: https://punyajain312.github.io,http://localhost:5173

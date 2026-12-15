@@ -22,7 +22,8 @@ import { useCallback, useEffect, useState, type FormEvent, type InputHTMLAttribu
 import type { PageProps } from '../App'
 import { back, navigate } from '../lib/router'
 import { actions, getData, toast } from '../lib/store'
-import { deleteAccount, fetchMe, signIn, signOut, signUp, syncNow, useSyncStatus, type Me, type SyncStatus } from '../lib/sync'
+import { deleteAccount, fetchMe, fetchSignupMode, signIn, signOut, signUp, syncNow, useSyncStatus, type Me, type SyncStatus } from '../lib/sync'
+import { report } from '../lib/telemetry'
 import { Button, confirm, cx, Field, Input, Sheet } from '../ui'
 import { ago, statusLine } from '../ui/SyncStatus'
 
@@ -88,6 +89,18 @@ function Welcome({ status, firstRun = false }: { status: SyncStatus; firstRun?: 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(status.phase === 'signed-out' ? status.error : null)
   const waking = status.phase === 'waking' || status.phase === 'linking'
+  // Whether the server needs a sign-up code. Unknown until it answers (it may
+  // be waking up), so the field shows until then.
+  const [signup, setSignup] = useState<'open' | 'code' | 'closed' | null>(null)
+  useEffect(() => {
+    let live = true
+    fetchSignupMode()
+      .then((m) => live && setSignup(m))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -95,7 +108,8 @@ function Welcome({ status, firstRun = false }: { status: SyncStatus; firstRun?: 
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter your email address.')
     if (!password) return setError('Enter your password.')
     if (mode === 'up' && password.length < 10) return setError('Use at least 10 characters for your password.')
-    if (mode === 'up' && !code.trim()) return setError('Enter your sign-up code.')
+    if (mode === 'up' && signup === 'closed') return setError('Sign-up is closed at the moment.')
+    if (mode === 'up' && signup === 'code' && !code.trim()) return setError('Enter your sign-up code.')
     setBusy(true)
     try {
       // A new account starts clean, unless this device already holds real data.
@@ -104,6 +118,7 @@ function Welcome({ status, firstRun = false }: { status: SyncStatus; firstRun?: 
       setPassword('')
       setCode('')
       if (mode === 'up') {
+        report('signup')
         // Every new account gets the setup and the tour.
         actions.setOnboarding('habits')
         navigate('/', { replace: true })
@@ -177,7 +192,7 @@ function Welcome({ status, firstRun = false }: { status: SyncStatus; firstRun?: 
               </button>
             }
           />
-          {mode === 'up' && (
+          {mode === 'up' && signup !== 'open' && (
             <IconInput icon={KeyRound} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Sign-up code" aria-label="Sign-up code" value={code} onChange={(e) => setCode(e.target.value)} />
           )}
 
@@ -199,6 +214,19 @@ function Welcome({ status, firstRun = false }: { status: SyncStatus; firstRun?: 
           {busy && waking && <p className="text-center text-xs text-faint">The free server naps when unused. This takes up to a minute, once.</p>}
         </form>
 
+        {mode === 'up' && (
+          <p className="mt-3 text-center text-xs leading-relaxed text-faint">
+            By creating an account you agree to the{' '}
+            <a href="#/terms" className="text-muted underline underline-offset-2">
+              Terms
+            </a>{' '}
+            and the{' '}
+            <a href="#/privacy" className="text-muted underline underline-offset-2">
+              Privacy policy
+            </a>
+            .
+          </p>
+        )}
         <p className="mt-6 text-center text-sm text-muted">
           {mode === 'up' ? 'Have an account?' : 'New here?'}{' '}
           <button type="button" onClick={switchMode} className="font-semibold text-text underline-offset-4 hover:underline">

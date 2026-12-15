@@ -113,7 +113,17 @@ function SettingsHome() {
           </button>
         </div>
       </div>
-      <p className="mt-8 text-center text-xs text-faint">Stride · your data is saved on this device{s.name ? `, ${s.name}` : ''}.</p>
+      <p className="mt-8 text-center text-xs text-faint">
+        Stride · your data is saved on this device{s.name ? `, ${s.name}` : ''}.
+        <br />
+        <a href="#/privacy" className="mt-1 inline-block py-2 underline-offset-2 hover:underline">
+          Privacy policy
+        </a>
+        {' · '}
+        <a href="#/terms" className="inline-block py-2 underline-offset-2 hover:underline">
+          Terms
+        </a>
+      </p>
     </div>
   )
 }

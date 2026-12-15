@@ -139,6 +139,8 @@ export async function showNotification(title: string, body: string, tag?: string
 
 function fireDue() {
   const data = getData()
+  // Not during first-run setup: no reminders before someone has even started.
+  if (data.settings.onboarding === 'start' || data.settings.onboarding === 'habits') return
   const now = new Date()
   const date = toISO(now)
   for (const r of dueReminders(data, now)) {

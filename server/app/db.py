@@ -83,6 +83,17 @@ CREATE TABLE IF NOT EXISTS cheers (
 );
 CREATE INDEX IF NOT EXISTS cheers_to_idx ON cheers (to_user, created_at);
 CREATE INDEX IF NOT EXISTS cheers_from_idx ON cheers (from_user);
+
+-- Anonymous crash reports and usage counts (app/events.py): no user id, no IP.
+CREATE TABLE IF NOT EXISTS events (
+    id         bigserial PRIMARY KEY,
+    name       text NOT NULL,
+    detail     text NOT NULL DEFAULT '',
+    version    text NOT NULL DEFAULT '',
+    device     text NOT NULL DEFAULT 'other',
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS events_created_idx ON events (created_at);
 """
 
 # Arbitrary constant: serialises schema creation if two instances start at once

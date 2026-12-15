@@ -5,6 +5,9 @@ import './index.css'
 import { initStore } from './lib/store'
 import { initPartner } from './lib/partner'
 import { initSync } from './lib/sync'
+import { initTelemetry } from './lib/telemetry'
+
+initTelemetry()
 
 // Sync starts once the saved data is loaded, so it never compares against
 // the defaults.

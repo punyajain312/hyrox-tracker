@@ -11,6 +11,7 @@ import HabitTemplates from './pages/HabitTemplates'
 import Habits from './pages/Habits'
 import Home from './pages/Home'
 import Journal from './pages/Journal'
+import { Privacy, Terms } from './pages/Legal'
 import Onboarding from './pages/Onboarding'
 import Partner from './pages/Partner'
 import RacePrep from './pages/RacePrep'
@@ -50,6 +51,8 @@ const ROUTES: [string, ComponentType<PageProps>][] = [
   ['/settings/:section', Settings],
   ['/account', Account],
   ['/partner', Partner],
+  ['/privacy', () => <Privacy />],
+  ['/terms', () => <Terms />],
 ]
 
 function Router() {
@@ -71,6 +74,7 @@ function Router() {
 export default function App() {
   const load = useLoadState()
   const onboarding = useData().settings.onboarding
+  const path = usePath()
   useReminders()
   if (load.status === 'loading') {
     return (
@@ -96,9 +100,11 @@ export default function App() {
   // First run: the welcome screen, then name, units and habits, full screen.
   // The guided tour after that runs inside the normal layout (ui/Tour.tsx).
   if (onboarding === 'start' || onboarding === 'habits') {
+    // The privacy policy and terms are readable before an account exists.
+    const legal = path === '/privacy' ? <Privacy bare /> : path === '/terms' ? <Terms bare /> : null
     return (
       <>
-        {onboarding === 'start' ? <FirstRun /> : <Onboarding />}
+        {legal ? <main className="px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">{legal}</main> : onboarding === 'start' ? <FirstRun /> : <Onboarding />}
         <Toaster />
         <ConfirmHost />
       </>
