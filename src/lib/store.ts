@@ -37,20 +37,20 @@ function openDb(): Promise<IDBDatabase> {
   })
 }
 
-async function idbGet(): Promise<unknown> {
+async function idbGet(key = KEY): Promise<unknown> {
   const db = await openDb()
   return new Promise((resolve, reject) => {
-    const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(KEY)
+    const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(key)
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })
 }
 
-async function idbSet(value: AppData): Promise<void> {
+async function idbSet(value: unknown, key = KEY): Promise<void> {
   const db = await openDb()
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite')
-    tx.objectStore(STORE).put(value, KEY)
+    tx.objectStore(STORE).put(value, key)
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error)
   })
@@ -155,6 +155,37 @@ export async function initStore(): Promise<void> {
 
 export function getData(): AppData {
   return data
+}
+
+// Called after every change to the data (used by the sync engine).
+export const subscribeData = subscribe
+
+// Small key-value storage next to the data, for device-only state such as
+// the sync cursor. Falls back to localStorage like the data does.
+export async function kvGet<T>(key: string): Promise<T | undefined> {
+  try {
+    return (await idbGet(key)) as T | undefined
+  } catch {
+    const v = localStorage.getItem('stride-' + key)
+    return v ? (JSON.parse(v) as T) : undefined
+  }
+}
+export async function kvSet(key: string, value: unknown): Promise<void> {
+  try {
+    await idbSet(value, key)
+  } catch {
+    localStorage.setItem('stride-' + key, JSON.stringify(value))
+  }
+}
+
+// Apply changes that came from the server: no toasts, and achievements they
+// imply are recorded silently.
+export function applyRemote(recipe: (draft: AppData) => void): void {
+  const next = structuredClone(data)
+  recipe(next)
+  data = recordEarned(next)
+  emit()
+  scheduleSave()
 }
 
 export function useData(): AppData {

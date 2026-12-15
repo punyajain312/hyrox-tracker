@@ -10,6 +10,7 @@ import { Button, cx, Field, Input, PageHeader, ProgressBar, Segmented } from '..
 import { DataSection } from './settings/DataSection'
 import { FieldGroup, LinkButton, NumberSetting, SettingsCard, useDraft } from './settings/fields'
 import { RemindersSection } from './settings/RemindersSection'
+import { SyncSection } from './settings/SyncSection'
 
 const save = (patch: Partial<SettingsT>) => actions.updateSettings(patch)
 
@@ -17,6 +18,8 @@ export default function Settings(_props: PageProps) {
   return (
     <div>
       <PageHeader title="Settings" subtitle="Your profile, goals, plan, reminders and data." />
+      <SyncSection />
+      <div className="h-3" />
       {/* Two independent columns on desktop, so a short card is not stretched to match its neighbour. */}
       <div className="grid items-start gap-3 lg:grid-cols-2">
         <div className="space-y-3">

@@ -1,0 +1,22 @@
+# Render Blueprint: deploys the Stride API (the server/ folder) as one free web service.
+# The database is not defined here: it is a Neon PostgreSQL database, and its
+# connection string is entered as DATABASE_URL in the Render dashboard.
+services:
+  - type: web
+    name: stride-api
+    runtime: python
+    plan: free                      # sleeps after ~15 idle minutes; the first request wakes it
+    rootDir: server                 # build and run from server/, not the repo root (the web client)
+    buildCommand: pip install -r requirements.txt
+    # Render provides the port in $PORT; 0.0.0.0 accepts traffic from Render's proxy.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health    # 200 only when the app is up and the database answers
+    envVars:
+      - key: PYTHON_VERSION         # the Python version Render installs
+        value: 3.11.11
+      - key: DATABASE_URL           # secret: Neon connection string (?sslmode=require&channel_binding=require)
+        sync: false                 #   sync: false = typed into the dashboard, never stored in git
+      - key: SIGNUP_CODE            # secret: private code needed to create an account; empty = sign-up closed
+        sync: false
+      - key: ALLOWED_ORIGINS        # browser origins allowed by CORS (comma-separated)
+        value: https://punyajain312.github.io,http://localhost:5173

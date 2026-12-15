@@ -8,6 +8,7 @@ import { actions, toast, useData, useLoadState } from '../../lib/store'
 import type { AppData } from '../../lib/types'
 import { Button, Card, confirm, Section } from '../../ui'
 import { plural, shortDate } from '../analytics/bits'
+import { getSyncStatus } from '../../lib/sync'
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} bytes`
@@ -78,7 +79,7 @@ export function DataSection() {
     }
     const ok = await confirm({
       title: 'Replace all data with this backup?',
-      message: `The backup has ${counts(next)}, from ${shortDate(firstDay(next), now)}. Everything now on this device will be replaced. This cannot be undone.`,
+      message: `The backup has ${counts(next)}, from ${shortDate(firstDay(next), now)}. Everything now on this device will be replaced${getSyncStatus().email ? ', and the change syncs to your account and other devices' : ''}. This cannot be undone.`,
       confirmLabel: 'Replace my data',
       danger: true,
     })
@@ -95,7 +96,15 @@ export function DataSection() {
       danger: true,
     })
     if (!first) return
-    const second = await confirm({ title: 'Erase everything for good?', message: 'There is no undo. Your data will be gone from this device.', confirmLabel: 'Erase everything', danger: true })
+    const synced = Boolean(getSyncStatus().email)
+    const second = await confirm({
+      title: 'Erase everything for good?',
+      message: synced
+        ? 'There is no undo. You are signed in, so this also erases your data from your account and every other device. To erase only this device, sign out first.'
+        : 'There is no undo. Your data will be gone from this device.',
+      confirmLabel: 'Erase everything',
+      danger: true,
+    })
     if (!second) return
     actions.resetAll()
     toast('All data erased. You are starting fresh.', 'success')

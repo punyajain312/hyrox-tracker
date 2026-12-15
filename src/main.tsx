@@ -3,8 +3,11 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
 import { initStore } from './lib/store'
+import { initSync } from './lib/sync'
 
-void initStore()
+// Sync starts once the saved data is loaded, so it never compares against
+// the defaults.
+void initStore().then(() => initSync())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

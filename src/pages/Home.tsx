@@ -22,6 +22,7 @@ import { actions, useData } from '../lib/store'
 import type { AppData, ISODate, SessionKind, SessionTemplate } from '../lib/types'
 import { distance, minutes, pace, water } from '../lib/units'
 import { Badge, Button, Card, EmptyState, IconButton, NumberStepper, PageHeader, ProgressBar, ProgressRing, Sheet, cx, type Tone } from '../ui'
+import { SyncBanner } from '../ui/SyncStatus'
 import { ButtonLink } from './home/habitHelpers'
 import { HabitList, HabitRow } from './home/HabitRow'
 
@@ -46,6 +47,7 @@ export default function Home(_props: PageProps) {
   return (
     <div>
       <PageHeader title={`${greeting()}${name ? `, ${name}` : ''}`} subtitle={formatLong(date)} />
+      <SyncBanner />
 
       {/* On phones the columns dissolve (display: contents) so the cards can be
           reordered for one-handed use; from lg up they are two columns. */}

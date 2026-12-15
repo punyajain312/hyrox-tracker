@@ -1,0 +1,4 @@
+# Everything needed to run the test suite locally.
+-r requirements.txt
+pytest>=8.3
+httpx>=0.27

@@ -5,6 +5,7 @@ import { currentStreak } from '../lib/logic'
 import { usePath } from '../lib/router'
 import { useData, useSaveError } from '../lib/store'
 import { ConfirmHost, cx, Toaster } from './index'
+import { SidebarSync, useSyncAttention } from './SyncStatus'
 
 export const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Home', icon: Home },
@@ -23,6 +24,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const data = useData()
   const saveError = useSaveError()
   const streak = currentStreak(data)
+  const attention = useSyncAttention()
   return (
     <div className="min-h-dvh">
       {/* Desktop sidebar */}
@@ -53,6 +55,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Flame className={cx('size-4', streak > 0 ? 'text-remind' : 'text-faint')} aria-hidden />
             {streak} day streak
           </div>
+          <SidebarSync />
         </div>
       </aside>
 
@@ -69,7 +72,8 @@ export function Layout({ children }: { children: ReactNode }) {
           {NAV.map(({ to, label, icon: Icon }) => {
             const on = isActive(to, path)
             return (
-              <a key={to} href={'#' + to} aria-current={on ? 'page' : undefined} className={cx('flex h-[60px] flex-col items-center justify-center gap-1 text-[10.5px] font-medium', on ? 'text-text' : 'text-faint')}>
+              <a key={to} href={'#' + to} aria-current={on ? 'page' : undefined} className={cx('relative flex h-[60px] flex-col items-center justify-center gap-1 text-[10.5px] font-medium', on ? 'text-text' : 'text-faint')}>
+                {to === '/settings' && attention && <span className="absolute right-[calc(50%-15px)] top-2.5 size-2 rounded-full bg-miss" aria-label="Sync needs attention" />}
                 <Icon className={cx('size-[21px]', on && 'text-done')} strokeWidth={on ? 2.3 : 1.9} aria-hidden />
                 {label}
               </a>
