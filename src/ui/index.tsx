@@ -1,7 +1,7 @@
 // Shared building blocks. Pages compose these; colours come from the theme
 // tokens in index.css (done = green, workout = blue, remind = orange,
 // miss = red, rest = grey).
-import { Check, ChevronLeft, Minus, Plus, X } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, Clock, Minus, Plus, X } from 'lucide-react'
 import {
   createContext,
   forwardRef,
@@ -17,7 +17,7 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from 'react'
-import { WEEKDAYS_SHORT } from '../lib/dates'
+import { fromISO, MONTHS, WEEKDAYS_SHORT, weekdayOf } from '../lib/dates'
 import { back } from '../lib/router'
 import { useToasts } from '../lib/store'
 import type { Weekday } from '../lib/types'
@@ -260,6 +260,66 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   // size={1}: a tiny intrinsic width, so iPhone Safari lets the field shrink to its cell.
   return <input ref={ref} size={1} aria-labelledby={rest['aria-label'] ? undefined : labelId ?? undefined} className={cx('input', className)} {...rest} />
 })
+
+// Date and time fields. Phones draw their own date controls (iPhone Safari at
+// a fixed width that can stick out of a card), so the field shows plain text
+// and the native input lies invisibly on top: a tap still opens the phone's
+// own picker, and nothing can overflow.
+export function DateTimeInput({
+  type,
+  value,
+  onChange,
+  min,
+  max,
+  invalid,
+  label,
+  className,
+}: {
+  type: 'date' | 'time'
+  value: string
+  onChange: (v: string) => void
+  min?: string
+  max?: string
+  invalid?: boolean
+  label?: string
+  className?: string
+}) {
+  const labelId = useContext(FieldLabel)
+  const text =
+    !value
+      ? type === 'date'
+        ? 'Pick a date'
+        : 'Pick a time'
+      : type === 'date'
+        ? `${WEEKDAYS_SHORT[weekdayOf(value)]}, ${fromISO(value).getDate()} ${MONTHS[fromISO(value).getMonth()].slice(0, 3)} ${fromISO(value).getFullYear()}`
+        : value
+  const Icon = type === 'date' ? CalendarDays : Clock
+  return (
+    <div className={cx('input relative flex items-center gap-2 overflow-hidden focus-within:border-workout/70', invalid && 'border-miss/70', className)}>
+      <span className={cx('min-w-0 flex-1 truncate', !value && 'text-faint')}>{text}</span>
+      <Icon className="size-[18px] shrink-0 text-faint" aria-hidden />
+      <input
+        type={type}
+        value={value}
+        min={min}
+        max={max}
+        aria-label={label}
+        aria-labelledby={label ? undefined : labelId ?? undefined}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => {
+          // Desktop browsers open the picker only from their small icon.
+          try {
+            e.currentTarget.showPicker?.()
+          } catch {
+            /* not supported: the native control still works */
+          }
+        }}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
+    </div>
+  )
+}
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, rows = 3, ...rest }, ref) {
   const labelId = useContext(FieldLabel)

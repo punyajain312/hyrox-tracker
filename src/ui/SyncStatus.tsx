@@ -77,7 +77,7 @@ export function SidebarSync() {
     return () => clearInterval(t)
   }, [])
   const line = statusLine(status)
-  const Icon = line.busy ? LoaderCircle : status.phase === 'offline' ? CloudOff : status.phase === 'error' || status.phase === 'signed-out' ? TriangleAlert : Cloud
+  const Icon = line.busy ? LoaderCircle : status.phase === 'offline' ? CloudOff : status.phase === 'error' ? TriangleAlert : status.phase === 'signed-out' ? CloudOff : Cloud
   const short =
     status.phase === 'signed-out' ? 'Sync off' : status.phase === 'idle' ? `Synced ${ago(status.lastSyncAt)}` : status.phase === 'offline' ? 'Offline' : status.phase === 'error' ? 'Sync problem' : status.phase === 'waking' ? 'Waking server…' : 'Syncing…'
   return (

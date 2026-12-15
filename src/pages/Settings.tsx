@@ -6,7 +6,7 @@ import { longRunKm, monthKm, planWeek, weekKm } from '../lib/logic'
 import { actions, toast, useData } from '../lib/store'
 import type { Settings as SettingsT } from '../lib/types'
 import * as units from '../lib/units'
-import { Button, cx, Field, Input, PageHeader, ProgressBar, Segmented } from '../ui'
+import { Button, cx, DateTimeInput, Field, Input, PageHeader, ProgressBar, Segmented } from '../ui'
 import { DataSection } from './settings/DataSection'
 import { FieldGroup, LinkButton, NumberSetting, SettingsCard, useDraft } from './settings/fields'
 import { RemindersSection } from './settings/RemindersSection'
@@ -90,7 +90,7 @@ function SectionPage({ id }: { id: SectionId }) {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title={SECTIONS[id].title} backTo="/settings" />
-      <div className="space-y-3 [&_.mt-7]:mt-0 [&>section:only-child>h2:first-child]:hidden [&>section:only-child>div:first-child>h2]:hidden">
+      <div className="space-y-3 [&_.mt-7]:mt-0 [&>section:only-child>h2:first-child]:hidden [&>section:only-child>h2:first-child~div]:mt-0 [&>section:only-child>div:first-child>h2]:hidden">
         {id === 'profile' && <ProfileCard />}
         {id === 'goals' && (
           <>
@@ -283,10 +283,10 @@ function TrainingPlanCard() {
 
   return (
     <SettingsCard title="Training plan" className="mt-3">
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="space-y-5">
         <div className="space-y-4">
           <Field label="Plan start (week 1)" hint="Week 1 starts on a Monday. Any date you pick moves to the Monday of its week.">
-            <Input type="date" value={s.planStart} onChange={(e) => setStart(e.target.value)} />
+            <DateTimeInput type="date" value={s.planStart} onChange={setStart} />
           </Field>
           <div className="rounded-xl border border-line bg-surface2/50 px-4 py-3">
             {started ? (
@@ -303,7 +303,7 @@ function TrainingPlanCard() {
             )}
           </div>
           {s.planStart !== thisMonday && (
-            <Button onClick={() => save({ planStart: thisMonday })} icon={<CalendarRange className="size-4" aria-hidden />}>
+            <Button className="w-full" onClick={() => save({ planStart: thisMonday })} icon={<CalendarRange className="size-4" aria-hidden />}>
               Restart from this week
             </Button>
           )}
@@ -322,9 +322,9 @@ function TrainingPlanCard() {
               )
             })}
           </ul>
-          <div className="mt-3">
-            <LinkButton href="#/workouts/plan">Edit weekly schedule and exercises</LinkButton>
-          </div>
+          <a href="#/workouts/plan" className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-surface2 px-4 py-2 text-center text-[15px] font-medium leading-snug text-text transition hover:border-faint/60 active:scale-[.98]">
+            Edit schedule and exercises
+          </a>
         </div>
       </div>
     </SettingsCard>

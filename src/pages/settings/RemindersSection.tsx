@@ -5,7 +5,7 @@ import { WEEKDAYS_SHORT } from '../../lib/dates'
 import { notificationPermission, parseTime, requestNotificationPermission, showNotification } from '../../lib/reminders'
 import { actions, toast, uid, update, useData } from '../../lib/store'
 import type { Reminder, ReminderCategory } from '../../lib/types'
-import { Button, Card, confirm, cx, DayPicker, EmptyState, Field, Input, Section, Select, Sheet, Switch } from '../../ui'
+import { Button, Card, confirm, cx, DateTimeInput, DayPicker, EmptyState, Field, Input, Section, Select, Sheet, Switch } from '../../ui'
 import { FieldGroup } from './fields'
 
 const CATEGORIES: { value: ReminderCategory; label: string; icon: LucideIcon }[] = [
@@ -227,7 +227,7 @@ function ReminderEditor({ initial, isNew, onDone }: { initial: Reminder; isNew: 
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Time">
-          <Input type="time" value={r.time} onChange={(e) => set({ time: e.target.value })} required />
+          <DateTimeInput type="time" value={r.time} onChange={(v) => v && set({ time: v })} />
         </Field>
         <Field label="Type">
           <Select value={r.category} onChange={(v) => set({ category: v })} options={CATEGORIES.map(({ value, label }) => ({ value, label }))} />

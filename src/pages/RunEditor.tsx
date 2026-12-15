@@ -9,7 +9,7 @@ import { navigate, useQuery } from '../lib/router'
 import { actions, toast, uid, useData } from '../lib/store'
 import type { AppData, RunLog, RunType, SessionTemplate } from '../lib/types'
 import { distance, distanceToKm, distanceValue, pace } from '../lib/units'
-import { Button, confirm, cx, Field, IconButton, Input, PageHeader, Segmented, Select, Textarea } from '../ui'
+import { Button, confirm, cx, DateTimeInput, Field, IconButton, Input, PageHeader, Segmented, Select, Textarea } from '../ui'
 import { isISODate, NotFound, parseSplitTime, planLine, RUN_TYPES, trimNum } from './workout/shared'
 
 function parseNum(text: string): number | null {
@@ -205,7 +205,7 @@ function RunForm({ initial, isNew, data, onSaved }: { initial: RunLog; isNew: bo
           <div className="card flex flex-col gap-4 p-4">
             <div>
               <Field label="Date">
-                <Input type="date" value={date} max={now} onChange={(e) => changeDate(e.target.value)} aria-invalid={Boolean(dateProblem) || undefined} className={cx(dateProblem && 'border-miss/70')} />
+                <DateTimeInput type="date" value={date} max={now} onChange={changeDate} invalid={Boolean(dateProblem)} />
               </Field>
               {errorText(dateProblem)}
             </div>
