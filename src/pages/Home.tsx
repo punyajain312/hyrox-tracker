@@ -1,4 +1,4 @@
-import { CheckCheck, Dumbbell, Flame, Footprints, ListChecks, Minus, Moon, PenLine, PersonStanding, Plus, Zap, type LucideIcon } from 'lucide-react'
+import { CheckCheck, Droplets, Dumbbell, Flame, Footprints, ListChecks, Minus, Moon, PenLine, PersonStanding, Plus, Zap, type LucideIcon } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import type { PageProps } from '../App'
 import { consistency } from './analytics/stats'
@@ -21,7 +21,7 @@ import {
 import { actions, useData } from '../lib/store'
 import type { AppData, ISODate, SessionKind, SessionTemplate } from '../lib/types'
 import { distance, minutes, pace, water } from '../lib/units'
-import { Badge, Button, Card, EmptyState, IconButton, NumberStepper, PageHeader, ProgressBar, ProgressRing, Sheet, cx, type Tone } from '../ui'
+import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar, ProgressRing, Sheet, cx, type Tone } from '../ui'
 import { SyncBanner } from '../ui/SyncStatus'
 import { ButtonLink } from './home/habitHelpers'
 import { HabitList, HabitRow } from './home/HabitRow'
@@ -49,17 +49,17 @@ export default function Home(_props: PageProps) {
       <PageHeader title={`${greeting()}${name ? `, ${name}` : ''}`} subtitle={formatLong(date)} />
       <SyncBanner />
 
-      {/* On phones the columns dissolve (display: contents) so the cards can be
-          reordered for one-handed use; from lg up they are two columns. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      {/* Phones: one focused stack (columns dissolve via display: contents and
+          the cards are ordered). Desktop: two columns. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <Hero className="order-1 lg:order-none" done={view.c.done} total={view.c.total} pct={view.c.pct} streak={view.streak} weekPct={view.week.pct ?? 0} weekTotal={view.week.judged} />
           <Training className="order-3 lg:order-none" data={data} date={date} sessions={view.sessions} />
-          <section className="order-5 lg:order-none">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-[15px] font-semibold">Today's habits</h2>
+          <section className="order-4 lg:order-none">
+            <div className="mb-2.5 flex items-center justify-between gap-3">
+              <h2 className="text-[15px] font-semibold">Habits</h2>
               <a href="#/habits" className="-mr-2 inline-flex h-10 items-center rounded-lg px-2 text-sm text-muted hover:text-text">
-                All habits
+                See all
               </a>
             </div>
             {view.habits.length ? (
@@ -80,7 +80,7 @@ export default function Home(_props: PageProps) {
         </div>
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <QuickActions className="order-2 lg:order-none" data={data} date={date} sessions={view.sessions} />
-          <DailyProgress className="order-4 lg:order-none" data={data} date={date} sessions={view.sessions} done={view.c.done} total={view.c.total} />
+          <WaterSleep className="order-5 lg:order-none" data={data} date={date} />
           <WeekStrip className="order-6 lg:order-none" data={data} date={date} />
         </div>
       </div>
@@ -93,48 +93,38 @@ export default function Home(_props: PageProps) {
 function Hero({ done, total, pct, streak, weekPct, weekTotal, className }: { done: number; total: number; pct: number; streak: number; weekPct: number; weekTotal: number; className?: string }) {
   const remaining = total - done
   return (
-    <Card className={cx('p-5', className)}>
-      <div className="flex items-center gap-5">
-        <ProgressRing value={pct} size={112} stroke={10} label={`${pct}% of today's habits done`}>
-          <span className="text-[26px] font-semibold leading-none tabular-nums tracking-tight">
-            {pct}
-            <span className="text-sm font-medium text-muted">%</span>
+    <Card className={cx('flex items-center gap-5 p-5', className)}>
+      <ProgressRing value={pct} size={96} stroke={9} label={`${pct}% of today's habits done`}>
+        <span className="text-[22px] font-semibold leading-none tabular-nums tracking-tight">
+          {pct}
+          <span className="text-xs font-medium text-muted">%</span>
+        </span>
+      </ProgressRing>
+      <div className="min-w-0 flex-1">
+        {total ? (
+          <>
+            <div className="text-[19px] font-semibold leading-tight tabular-nums">
+              {done} of {total} habits
+            </div>
+            <div className={cx('mt-0.5 text-sm tabular-nums', remaining ? 'text-muted' : 'text-done')}>{remaining ? `${remaining} to go today` : 'All done for today'}</div>
+          </>
+        ) : (
+          <>
+            <div className="text-[19px] font-semibold leading-tight">Nothing due today</div>
+            <div className="mt-0.5 text-sm text-muted">No habits are scheduled.</div>
+          </>
+        )}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="inline-flex items-center gap-1 font-medium tabular-nums">
+            <Flame className={cx('size-4', streak ? 'text-remind' : 'text-faint')} aria-hidden />
+            {streak} {streak === 1 ? 'day' : 'days'}
           </span>
-          <span className="mt-1 text-[11px] text-muted">today</span>
-        </ProgressRing>
-        <div className="min-w-0 flex-1">
-          {total ? (
-            <>
-              <div className="text-lg font-semibold leading-snug tabular-nums">
-                {done} of {total} habits done
-              </div>
-              <div className={cx('mt-0.5 text-sm tabular-nums', remaining ? 'text-muted' : 'text-done')}>{remaining ? `${remaining} remaining` : 'All done for today'}</div>
-            </>
-          ) : (
-            <>
-              <div className="text-lg font-semibold leading-snug">Nothing scheduled</div>
-              <div className="mt-0.5 text-sm text-muted">No habits are due today.</div>
-            </>
-          )}
-        </div>
-      </div>
-      <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4">
-        <div>
-          <div className="flex items-center gap-1.5 text-[13px] text-muted">
-            <Flame className="size-3.5 text-remind" aria-hidden />
-            Current streak
-          </div>
-          <div className="mt-0.5 text-xl font-semibold tabular-nums">
-            {streak} <span className="text-sm font-medium text-muted">{streak === 1 ? 'day' : 'days'}</span>
-          </div>
-        </div>
-        <div>
-          <div className="text-[13px] text-muted">This week</div>
-          <div className="mt-0.5 text-xl font-semibold tabular-nums">
-            {weekTotal ? weekPct : '–'}
-            {weekTotal > 0 && <span className="text-sm font-medium text-muted">%</span>}
-            <span className="ml-1.5 text-sm font-medium text-muted">consistency</span>
-          </div>
+          <span className="text-faint" aria-hidden>
+            ·
+          </span>
+          <span className="tabular-nums text-muted">
+            Week <span className="font-medium text-text">{weekTotal ? `${weekPct}%` : '–'}</span>
+          </span>
         </div>
       </div>
     </Card>
@@ -279,29 +269,40 @@ function QuickActions({ data, date, sessions, className }: { data: AppData; date
   }
   const items = habitsFor(data, date).filter((x) => ids.includes(x.habit.id))
 
-  const tile = 'flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface px-1 text-center text-xs font-medium leading-tight text-text transition hover:border-faint/60 active:scale-[.97]'
+  const tile = 'group flex flex-col items-center gap-1.5 text-[11.5px] font-medium text-muted transition active:scale-[.95]'
+  const dot = 'flex size-[52px] items-center justify-center rounded-full border border-line bg-surface transition group-hover:border-faint/60'
   return (
     <section className={className} aria-label="Quick actions">
       <h2 className="mb-3 hidden text-[15px] font-semibold lg:block">Quick actions</h2>
-      <div className="grid grid-cols-5 gap-2">
+      <div className="flex justify-between px-1 lg:justify-start lg:gap-5">
         <a href="#/habits/new" className={tile} title="Add a habit">
-          <Plus className="size-5 text-muted" aria-hidden />
-          Add habit
+          <span className={dot}>
+            <Plus className="size-5 text-text" aria-hidden />
+          </span>
+          Habit
         </a>
         <button type="button" onClick={openSheet} className={tile} title="Complete a habit">
-          <CheckCheck className="size-5 text-done" aria-hidden />
-          Complete
+          <span className={dot}>
+            <CheckCheck className="size-5 text-done" aria-hidden />
+          </span>
+          Check off
         </button>
         <a href={workoutHref} className={tile} title={firstGym ? `Start ${firstGym.title}` : 'Open workouts'}>
-          <Dumbbell className="size-5 text-workout" aria-hidden />
+          <span className={dot}>
+            <Dumbbell className="size-5 text-workout" aria-hidden />
+          </span>
           Workout
         </a>
         <a href="#/running/new" className={tile} title="Log a run">
-          <Footprints className="size-5 text-workout" aria-hidden />
-          Log run
+          <span className={dot}>
+            <Footprints className="size-5 text-workout" aria-hidden />
+          </span>
+          Run
         </a>
         <a href={`#/journal/${date}`} className={tile} title="Write today's journal">
-          <PenLine className="size-5 text-muted" aria-hidden />
+          <span className={dot}>
+            <PenLine className="size-5 text-text" aria-hidden />
+          </span>
           Journal
         </a>
       </div>
@@ -330,88 +331,51 @@ function QuickActions({ data, date, sessions, className }: { data: AppData; date
   )
 }
 
-// --------------------------------------------------------- daily progress
+// ----------------------------------------------------------- water + sleep
 
-function DailyProgress({ data, date, sessions, done, total, className }: { data: AppData; date: ISODate; sessions: SessionTemplate[]; done: number; total: number; className?: string }) {
-  const s = data.settings
-  const gym = sessions.filter((t) => t.kind !== 'run')
-  const runs = sessions.filter((t) => t.kind === 'run')
-  const gymDone = gym.filter((t) => isSessionDone(data, date, t)).length
-  const runDone = runs.filter((t) => isSessionDone(data, date, t)).length
-  const day = data.days[date]
-  const ml = day?.waterMl ?? 0
-  const sleep = day?.sleepHours ?? null
-
+function Tile({ icon: Icon, tone, label, value, target, pct, children }: { icon: LucideIcon; tone: string; label: string; value: ReactNode; target: string; pct: number; children: ReactNode }) {
   return (
-    <Card className={cx('p-5', className)}>
-      <h2 className="text-[15px] font-semibold">Daily progress</h2>
-      <div className="mt-4 flex flex-col gap-4">
-        <Row label="Habits" value={total ? `${done} / ${total}` : 'None today'}>
-          <ProgressBar value={total ? (done / total) * 100 : 0} label="Habits done today" />
-        </Row>
-        <Row label="Workouts" value={gym.length ? `${gymDone} / ${gym.length}` : 'None today'}>
-          <ProgressBar value={gym.length ? (gymDone / gym.length) * 100 : 0} tone="workout" label="Workouts done today" />
-        </Row>
-        <Row label="Running" value={runs.length ? `${runDone} / ${runs.length}` : 'None today'}>
-          <ProgressBar value={runs.length ? (runDone / runs.length) * 100 : 0} tone="workout" label="Runs done today" />
-        </Row>
-
-        <div className="border-t border-line pt-4">
-          <Row
-            label="Water"
-            value={
-              <>
-                {water(ml)} <span className="text-faint">/ {water(s.waterTargetMl)}</span>
-              </>
-            }
-          >
-            <ProgressBar value={s.waterTargetMl ? (ml / s.waterTargetMl) * 100 : 0} label="Water today" />
-          </Row>
-          <div className="mt-3 flex gap-2">
-            <IconButton label={`Remove ${water(s.waterStepMl)} of water`} className="size-11 border border-line bg-surface2 disabled:opacity-30" disabled={ml <= 0} onClick={() => actions.addWater(date, -s.waterStepMl)}>
-              <Minus className="size-4" />
-            </IconButton>
-            <Button className="flex-1" icon={<Plus className="size-4" />} onClick={() => actions.addWater(date, s.waterStepMl)}>
-              {water(s.waterStepMl)}
-            </Button>
-          </div>
-        </div>
-
-        <div className="border-t border-line pt-4">
-          <Row
-            label="Sleep"
-            hint="Last night"
-            value={
-              <>
-                {sleep ?? '–'} h <span className="text-faint">/ {s.sleepTargetHours} h</span>
-              </>
-            }
-          >
-            <ProgressBar value={sleep != null && s.sleepTargetHours ? (sleep / s.sleepTargetHours) * 100 : 0} label="Sleep against target" />
-          </Row>
-          <NumberStepper className="mt-3" value={sleep} onChange={(v) => actions.setSleep(date, v)} step={0.5} min={0} max={24} decimals={1} unit="h" label="Hours of sleep" />
-        </div>
+    <div className="card flex flex-col p-4">
+      <div className="flex items-center gap-1.5 text-[13px] text-muted">
+        <Icon className={cx('size-4', tone)} aria-hidden />
+        {label}
       </div>
-    </Card>
-  )
-}
-
-function Row({ label, value, hint, children }: { label: string; value: ReactNode; hint?: string; children: ReactNode }) {
-  return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-        <span className="text-muted">
-          {label}
-          {hint && <span className="ml-1.5 text-xs text-faint">{hint}</span>}
-        </span>
-        <span className="font-medium tabular-nums">{value}</span>
+      <div className="mt-1.5 text-[22px] font-semibold leading-none tabular-nums tracking-tight">
+        {value} <span className="text-sm font-medium text-faint">/ {target}</span>
       </div>
-      {children}
+      <ProgressBar className="mt-3 h-1.5" value={pct} label={label} />
+      <div className="mt-3 flex gap-2">{children}</div>
     </div>
   )
 }
 
-// ------------------------------------------------------------- week strip
+function WaterSleep({ data, date, className }: { data: AppData; date: ISODate; className?: string }) {
+  const s = data.settings
+  const day = data.days[date]
+  const ml = day?.waterMl ?? 0
+  const sleep = day?.sleepHours ?? null
+  const step = 'inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-line bg-surface2 text-text transition active:scale-[.96] disabled:opacity-30'
+  return (
+    <section className={cx('grid grid-cols-2 gap-3', className)} aria-label="Water and sleep">
+      <Tile icon={Droplets} tone="text-workout" label="Water" value={water(ml)} target={water(s.waterTargetMl)} pct={s.waterTargetMl ? (ml / s.waterTargetMl) * 100 : 0}>
+        <button type="button" className={step} disabled={ml <= 0} aria-label={`Remove ${water(s.waterStepMl)} of water`} onClick={() => actions.addWater(date, -s.waterStepMl)}>
+          <Minus className="size-4" aria-hidden />
+        </button>
+        <button type="button" className={step} aria-label={`Add ${water(s.waterStepMl)} of water`} onClick={() => actions.addWater(date, s.waterStepMl)}>
+          <Plus className="size-4" aria-hidden />
+        </button>
+      </Tile>
+      <Tile icon={Moon} tone="text-workout" label="Sleep" value={sleep == null ? '–' : `${sleep} h`} target={`${s.sleepTargetHours} h`} pct={sleep != null && s.sleepTargetHours ? (sleep / s.sleepTargetHours) * 100 : 0}>
+        <button type="button" className={step} disabled={!sleep} aria-label="Half an hour less sleep" onClick={() => actions.setSleep(date, Math.max(0, (sleep ?? 0) - 0.5))}>
+          <Minus className="size-4" aria-hidden />
+        </button>
+        <button type="button" className={step} aria-label="Half an hour more sleep" onClick={() => actions.setSleep(date, Math.min(24, (sleep ?? Math.max(0, s.sleepTargetHours - 0.5)) + 0.5))}>
+          <Plus className="size-4" aria-hidden />
+        </button>
+      </Tile>
+    </section>
+  )
+}
 
 function shortPlan(data: AppData, d: ISODate): string {
   const ss = sessionsFor(data, d)

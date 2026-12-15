@@ -116,13 +116,13 @@ export default function Workouts(_props: PageProps) {
         subtitle="Your HYROX training week"
         actions={
           <>
-            <a href="#/workouts/history" aria-label="History" title="History" className={cx(btnClass('secondary', 'md'), 'w-11 px-0 sm:w-auto sm:px-4')}>
-              <History className="size-[18px]" aria-hidden />
-              <span className="hidden sm:inline">History</span>
+            <a href="#/workouts/history" className={cx(btnClass('secondary', 'sm'), 'px-3')}>
+              <History className="size-4" aria-hidden />
+              History
             </a>
-            <a href="#/workouts/plan" aria-label="Edit plan" title="Edit plan" className={cx(btnClass('secondary', 'md'), 'w-11 px-0 sm:w-auto sm:px-4')}>
-              <Settings2 className="size-[18px]" aria-hidden />
-              <span className="hidden sm:inline">Edit plan</span>
+            <a href="#/workouts/plan" className={cx(btnClass('secondary', 'sm'), 'px-3')}>
+              <Settings2 className="size-4" aria-hidden />
+              Plan
             </a>
           </>
         }
@@ -242,62 +242,49 @@ function DayCard({ day, now, data }: { day: DayRow; now: ISODate; data: AppData 
     )
   }
 
+  // One compact card per day: the date, then one row per session. The
+  // session page has the full purpose and plan.
+  const short = (title: string) => title.replace(/^(Gym|Run)\s*\d+:\s*/i, '')
   return (
-    <li className={cx('card p-3', isToday && 'border-workout/50')} aria-current={isToday ? 'date' : undefined}>
-      <div className="flex items-center gap-3">
-        <DateBlock date={day.date} isToday={isToday} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-[15px] font-semibold">{day.label || (rest ? 'Rest day' : 'Training')}</span>
-            {isToday && <Badge tone="workout">Today</Badge>}
-          </div>
-          {day.note && <p className="mt-0.5 text-[13px] text-faint">{day.note}</p>}
-        </div>
-      </div>
-      <div className="mt-2.5 flex flex-col gap-2">
+    <li className={cx('card flex gap-3 p-3', isToday && 'border-workout/50 shadow-[0_0_24px_-12px_rgb(var(--workout)/0.6)]')} aria-current={isToday ? 'date' : undefined}>
+      <DateBlock date={day.date} isToday={isToday} />
+      <div className="min-w-0 flex-1 divide-y divide-line/60">
         {day.items.map((it) => (
-          <a
-            key={it.t.id}
-            href={it.href}
-            className="group flex items-start gap-3 rounded-xl border border-line/70 bg-surface2/40 p-3 transition-colors hover:border-faint/60 hover:bg-surface2/70 active:scale-[.995]"
-          >
-            <KindTile kind={it.t.kind} tone={it.state === 'done' ? 'done' : it.state === 'missed' ? 'miss' : 'workout'} />
+          <a key={it.t.id} href={it.href} className="group flex min-h-[52px] items-center gap-3 py-2 first:pt-0.5 last:pb-0.5">
+            <KindTile kind={it.t.kind} tone={it.state === 'done' ? 'done' : it.state === 'missed' ? 'miss' : 'workout'} className="size-9" />
             <span className="min-w-0 flex-1">
-              <span className="flex items-start justify-between gap-2">
-                <span className="text-[15px] font-medium leading-snug">{it.t.title}</span>
-                <span className="shrink-0 pt-px">
-                  <StateBadge state={it.state} />
-                </span>
-              </span>
-              {it.t.purpose && <span className="mt-0.5 block text-[13px] leading-snug text-muted">{it.t.purpose}</span>}
-              {it.detail && <span className="mt-1.5 block text-[13px] tabular-nums text-faint">{it.detail}</span>}
+              <span className="block truncate text-[15px] font-medium">{short(it.t.title)}</span>
+              {it.detail && <span className="block truncate text-[13px] tabular-nums text-faint">{it.detail}</span>}
             </span>
-            <ChevronRight className="mt-2.5 size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
+            {/* Upcoming and to-do are the default: only states that tell you something get a badge. */}
+            {(it.state === 'done' || it.state === 'in-progress' || it.state === 'missed') && <StateBadge state={it.state} />}
+            <ChevronRight className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
           </a>
         ))}
         {day.extraWorkouts.map((w) => {
           const st = logState(w, now)
           return (
-            <a key={w.id} href={`#/workouts/${w.date}/${encodeURIComponent(w.templateId)}`} className="flex items-center gap-3 rounded-xl border border-dashed border-line px-3 py-2.5 hover:border-faint/60">
-              <KindTile kind={w.kind} tone={st === 'done' ? 'done' : 'workout'} className="size-8" />
+            <a key={w.id} href={`#/workouts/${w.date}/${encodeURIComponent(w.templateId)}`} className="flex min-h-[52px] items-center gap-3 py-2">
+              <KindTile kind={w.kind} tone={st === 'done' ? 'done' : 'workout'} className="size-9" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{w.title}</span>
-                <span className="block text-xs text-faint">Logged, not in this day’s plan · {progressText(w)}</span>
+                <span className="block truncate text-[15px] font-medium">{short(w.title)}</span>
+                <span className="block truncate text-[13px] text-faint">Extra · {progressText(w)}</span>
               </span>
               <StateBadge state={st} />
             </a>
           )
         })}
         {day.extraRuns.map((r) => (
-          <a key={r.id} href={`#/running/${encodeURIComponent(r.id)}`} className="flex items-center gap-3 rounded-xl border border-dashed border-line px-3 py-2.5 hover:border-faint/60">
-            <KindTile kind="run" tone="done" className="size-8" />
+          <a key={r.id} href={`#/running/${encodeURIComponent(r.id)}`} className="flex min-h-[52px] items-center gap-3 py-2">
+            <KindTile kind="run" tone="done" className="size-9" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{RUN_TYPE_LABEL[r.type]} run</span>
-              <span className="block truncate text-xs tabular-nums text-faint">Extra run · {runSummary(r, s)}</span>
+              <span className="block truncate text-[15px] font-medium">{RUN_TYPE_LABEL[r.type]} run</span>
+              <span className="block truncate text-[13px] tabular-nums text-faint">Extra · {runSummary(r, s)}</span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
           </a>
         ))}
+        {day.note && <p className="pt-2 text-[12.5px] leading-snug text-faint">{day.note}</p>}
       </div>
     </li>
   )

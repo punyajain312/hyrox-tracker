@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import type { PageProps } from '../App'
 import { formatShort, today } from '../lib/dates'
 import { activeHabits, firstDay, habitStreak, runsBetween } from '../lib/logic'
+import { useQuery } from '../lib/router'
 import { useData } from '../lib/store'
 import type { AppData, Habit, RunType, Settings } from '../lib/types'
 import * as units from '../lib/units'
@@ -20,7 +21,18 @@ const PERIODS: { value: Period; label: string }[] = [
   { value: 'all', label: 'All time' },
 ]
 
+const TABS = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'habits', label: 'Habits' },
+  { value: 'training', label: 'Training' },
+  { value: 'report', label: 'Weekly report' },
+  { value: 'badges', label: 'Achievements' },
+] as const
+type Tab = (typeof TABS)[number]['value']
+
 export default function Analytics(_props: PageProps) {
+  const query = useQuery()
+  const tab = (TABS.find((t) => t.value === query.get('tab'))?.value ?? 'overview') as Tab
   const data = useData()
   const s = data.settings
   const now = today()
@@ -31,49 +43,79 @@ export default function Analytics(_props: PageProps) {
 
   return (
     <div>
-      <PageHeader title="Analytics" subtitle="Your habits, training and running over time." />
+      <PageHeader title="Analytics" />
+      {/* One screen per tab on a phone, instead of one very long page. */}
+      <nav aria-label="Analytics sections" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        {TABS.map((t) => (
+          <a
+            key={t.value}
+            href={t.value === 'overview' ? '#/analytics' : `#/analytics?tab=${t.value}`}
+            aria-current={tab === t.value ? 'page' : undefined}
+            className={cx(
+              'inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors',
+              tab === t.value ? 'border-transparent bg-text text-bg' : 'border-line bg-surface text-muted hover:text-text',
+            )}
+          >
+            {t.label}
+          </a>
+        ))}
+      </nav>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Segmented label="Period" value={period} onChange={setPeriod} options={PERIODS} className="w-full sm:w-auto" />
-        <span className="text-xs tabular-nums text-faint">
-          {stats.from === stats.to ? formatShort(stats.to) : `${formatShort(stats.from)} – ${formatShort(stats.to)}`}
-        </span>
-      </div>
-
-      {isNew && (
-        <Card className="mt-4 flex items-start gap-3 p-4">
-          <Info className="mt-0.5 size-[18px] shrink-0 text-workout" aria-hidden />
-          <p className="text-sm text-muted">Your trends build up day by day. Tick off today’s habits and log your sessions, and these charts and reports fill in from tomorrow.</p>
-        </Card>
+      {tab === 'overview' && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <Segmented label="Period" value={period} onChange={setPeriod} options={PERIODS} className="w-full sm:w-auto" />
+            <span className="text-xs tabular-nums text-faint">
+              {stats.from === stats.to ? formatShort(stats.to) : `${formatShort(stats.from)} – ${formatShort(stats.to)}`}
+            </span>
+          </div>
+          {isNew && (
+            <Card className="mt-4 flex items-start gap-3 p-4">
+              <Info className="mt-0.5 size-[18px] shrink-0 text-workout" aria-hidden />
+              <p className="text-sm text-muted">Your trends build up day by day. Tick off today’s habits and log your sessions, and these charts and reports fill in from tomorrow.</p>
+            </Card>
+          )}
+          <div className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <Overview stats={stats} target={s.dailyTargetPct} />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <Stat
+                label="Workouts done"
+                value={stats.sessions.pct == null ? '–' : `${stats.sessions.pct}%`}
+                hint={stats.sessions.scheduled ? `${stats.sessions.done} of ${plural(stats.sessions.scheduled, 'session')}` : stats.sessions.pending ? 'Today’s are still to do' : 'Nothing scheduled yet'}
+              />
+              <Stat label="Gym sessions" value={stats.gymSessions} hint={units.minutes(stats.gymMinutes) + ' in all'} />
+              <Stat label="Runs" value={stats.runs} hint={runTypes || 'No runs yet'} />
+              <Stat label="Distance" value={units.distance(stats.km, s, 1)} hint={distanceHint(period, stats, s)} />
+            </div>
+          </div>
+        </>
       )}
 
-      <div className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <Overview stats={stats} target={s.dailyTargetPct} />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Stat
-            label="Workout completion"
-            value={stats.sessions.pct == null ? '–' : `${stats.sessions.pct}%`}
-            hint={stats.sessions.scheduled ? `${stats.sessions.done} of ${plural(stats.sessions.scheduled, 'session')}` : stats.sessions.pending ? 'Today’s sessions are still to do' : 'Nothing scheduled yet'}
-          />
-          <Stat label="Gym sessions" value={stats.gymSessions} hint="Gym, HYROX and mobility" />
-          <Stat label="Gym time" value={units.minutes(stats.gymMinutes)} hint={stats.gymSessions ? `About ${units.minutes(stats.gymMinutes / stats.gymSessions)} each` : 'No sessions yet'} />
-          <Stat label="Runs" value={stats.runs} hint={runTypes || 'No runs yet'} />
-          <Stat label="Distance" value={units.distance(stats.km, s, 1)} hint={distanceHint(period, stats, s)} />
-          <Stat label="Average pace" value={units.pace(stats.avgPace, s)} hint="Across runs with a time" />
+      {tab === 'habits' && (
+        <div className="space-y-3 [&_section]:mt-0">
+          <Charts data={data} now={now} group="habits" />
+          <HabitTable data={data} now={now} />
         </div>
-      </div>
+      )}
 
-      <Section title="Trends">
-        <Charts data={data} now={now} />
-      </Section>
+      {tab === 'training' && (
+        <div className="space-y-3 [&_section]:mt-0">
+          <Charts data={data} now={now} group="training" />
+          <MonthlyPerformance data={data} now={now} />
+        </div>
+      )}
 
-      <div className="grid gap-x-3 lg:grid-cols-2">
-        <MonthlyPerformance data={data} now={now} />
-        <HabitTable data={data} now={now} />
-      </div>
+      {tab === 'report' && (
+        <div className="[&>section]:mt-0">
+          <WeeklyReport data={data} />
+        </div>
+      )}
 
-      <WeeklyReport data={data} />
-      <Achievements data={data} />
+      {tab === 'badges' && (
+        <div className="[&>section]:mt-0">
+          <Achievements data={data} />
+        </div>
+      )}
     </div>
   )
 }
@@ -155,7 +197,7 @@ function ChartEmpty({ text, href, action }: { text: string; href: string; action
   )
 }
 
-function Charts({ data, now }: { data: AppData; now: string }) {
+function Charts({ data, now, group }: { data: AppData; now: string; group: 'habits' | 'training' }) {
   const s = data.settings
   const series = useMemo(() => {
     const daily = dailyCompletion(data, 30, now)
@@ -177,6 +219,8 @@ function Charts({ data, now }: { data: AppData; now: string }) {
 
   return (
     <div className="grid gap-3 lg:grid-cols-2">
+      {group === 'habits' && (
+        <>
       <ChartCard title="Daily habit completion" subtitle={`Last 30 days · ${series.onTarget} at or above your ${s.dailyTargetPct}% target`}>
         <BarChart
           label="Daily habit completion, last 30 days"
@@ -193,6 +237,10 @@ function Charts({ data, now }: { data: AppData; now: string }) {
           <BarChart label="Weekly consistency, last 8 weeks" data={series.consistency.map((p) => ({ label: p.label, value: p.value }))} max={100} tone="done" format={(v) => `${Math.round(v)}%`} />
         )}
       </ChartCard>
+        </>
+      )}
+      {group === 'training' && (
+        <>
       <ChartCard title="Distance per week" subtitle={`Last 12 weeks · ${units.distance(kmTotal, s, 1)} · goal ${units.distance(s.weeklyRunGoalKm, s, 0)} a week`}>
         {kmTotal > 0 ? (
           <BarChart label={`Distance per week in ${unit}, last 12 weeks`} data={kmPoints} tone="workout" goal={s.weeklyRunGoalKm > 0 ? units.distanceValue(s.weeklyRunGoalKm, s) : undefined} format={(v) => `${v.toFixed(1)} ${unit}`} />
@@ -207,6 +255,8 @@ function Charts({ data, now }: { data: AppData; now: string }) {
           <ChartEmpty text="No gym sessions finished in the last 8 weeks." href="#/workouts" action="Open workouts" />
         )}
       </ChartCard>
+        </>
+      )}
     </div>
   )
 }

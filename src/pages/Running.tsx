@@ -1,7 +1,8 @@
 // The running dashboard: today's planned run, weekly and monthly distance
 // against goals, trends, personal bests and recent runs.
+import { useQuery } from '../lib/router'
 import { ChevronRight, Footprints, Plus, Trophy } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { PageProps } from '../App'
 import { addDays, addMonths, formatDuration, formatShort, fromISO, MONTHS, startOfMonth, startOfWeek, today, weekdayOf, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/dates'
 import { kmBetween, monthKm, paceSecPerKm, personalBests, planWeek, sessionsFor, sessionState, totalKm, weekKm } from '../lib/logic'
@@ -16,7 +17,8 @@ export default function Running(_props: PageProps) {
   const data = useData()
   const s = data.settings
   const now = today()
-  const [showAll, setShowAll] = useState(false)
+  const query = useQuery()
+  const tab = (['overview', 'charts', 'runs'].includes(query.get('tab') ?? '') ? query.get('tab') : 'overview') as 'overview' | 'charts' | 'runs'
 
   const stats = useMemo(() => {
     const runs = [...data.runs].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt))
@@ -73,7 +75,7 @@ export default function Running(_props: PageProps) {
 
   const weekGoal = s.weeklyRunGoalKm
   const monthGoal = s.monthlyRunGoalKm
-  const recent = showAll ? stats.runs : stats.runs.slice(0, 8)
+  const recent = tab === 'runs' ? stats.runs : stats.runs.slice(0, 3)
   const hasRuns = stats.runs.length > 0
   const fmtDist = (v: number) => `${Math.round(v * 10) / 10} ${s.distanceUnit}`
 
@@ -89,6 +91,29 @@ export default function Running(_props: PageProps) {
         }
       />
 
+      {/* Three short screens instead of one long one. */}
+      <div role="tablist" aria-label="Running sections" className="mb-5 grid grid-cols-3 rounded-xl border border-line bg-surface2 p-1">
+        {(
+          [
+            ['overview', 'Overview'],
+            ['charts', 'Charts'],
+            ['runs', `All runs${stats.runs.length ? ` (${stats.runs.length})` : ''}`],
+          ] as const
+        ).map(([id, label]) => (
+          <a
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            href={id === 'overview' ? '#/running' : `#/running?tab=${id}`}
+            className={cx('flex h-9 items-center justify-center rounded-lg text-sm font-medium transition-colors', tab === id ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text')}
+          >
+            {label}
+          </a>
+        ))}
+      </div>
+
+      {tab === 'overview' && (
+      <>
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
         {/* Today's planned run, or the next one */}
         {todays.length > 0 ? (
@@ -137,6 +162,8 @@ export default function Running(_props: PageProps) {
           hint="this month"
         />
       </div>
+      </>
+      )}
 
       {!hasRuns ? (
         <div className="mt-7">
@@ -153,7 +180,8 @@ export default function Running(_props: PageProps) {
         </div>
       ) : (
         <>
-          <Section title="Progress">
+          {tab === 'charts' && (
+          <Section title="Progress" className="mt-0">
             <div className="grid gap-3 lg:grid-cols-2">
               <div className="card p-4">
                 <h3 className="mb-3 text-sm font-medium">Weekly distance</h3>
@@ -176,8 +204,10 @@ export default function Running(_props: PageProps) {
               </div>
             </div>
           </Section>
+          )}
 
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start lg:gap-6">
+            {tab === 'overview' && (
             <Section title="Personal bests">
               {bests.length ? (
                 <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-1">
@@ -198,14 +228,17 @@ export default function Running(_props: PageProps) {
                 <p className="card p-4 text-sm text-muted">Your bests show up after your first run.</p>
               )}
             </Section>
+            )}
 
+            {tab !== 'charts' && (
             <Section
-              title="Recent runs"
+              title={tab === 'runs' ? 'All runs' : 'Recent runs'}
+              className={tab === 'runs' ? 'mt-0 lg:col-span-2' : undefined}
               action={
-                stats.runs.length > 8 ? (
-                  <button type="button" onClick={() => setShowAll((v) => !v)} className="h-11 rounded-xl px-2 text-sm font-medium text-workout hover:underline">
-                    {showAll ? 'Show fewer' : `Show all ${stats.runs.length}`}
-                  </button>
+                tab === 'overview' && stats.runs.length > 3 ? (
+                  <a href="#/running?tab=runs" className="inline-flex h-11 items-center rounded-xl px-2 text-sm font-medium text-workout hover:underline">
+                    See all {stats.runs.length}
+                  </a>
                 ) : undefined
               }
             >
@@ -217,6 +250,7 @@ export default function Running(_props: PageProps) {
                 ))}
               </ul>
             </Section>
+            )}
           </div>
         </>
       )}
