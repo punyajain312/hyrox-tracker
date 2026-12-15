@@ -168,18 +168,20 @@ function Legend({ className }: { className?: string }) {
   const d = useData()
   const target = d.settings.dailyTargetPct
   const training = trainingOn(d)
+  const box = (c: string) => <span className={cx('size-3.5 rounded-[5px] border', c)} />
+  const dot = (c: string) => <span className={cx('size-2 rounded-full', c)} />
+  // Boxes are the day's habits, dots are workouts: one meaning per mark.
   const items: [ReactNode, string][] = [
-    [<span className="size-3.5 rounded-[5px] border border-done/40 bg-done/20" />, target >= 100 ? 'Completed habits' : `Completed habits (${target}%+)`],
-    ...(training ? ([[<span className="size-2 rounded-full bg-workout" />, 'Completed workout']] as [ReactNode, string][]) : []),
-    [<span className="size-3.5 rounded-[5px] border border-remind/35 bg-remind/15" />, 'Partially completed'],
-    ...(training ? ([[<span className="h-1 w-3 rounded-full bg-rest" />, 'Rest day']] as [ReactNode, string][]) : []),
-    [
-      <span className="flex items-center gap-1">
-        <span className="size-3.5 rounded-[5px] border border-miss/35 bg-miss/15" />
-        <span className="size-2 rounded-full bg-miss" />
-      </span>,
-      'Missed',
-    ],
+    [box('border-done/40 bg-done/20'), target >= 100 ? 'Habits done' : `Habits done (${target}%+)`],
+    [box('border-remind/35 bg-remind/15'), 'Habits partly done'],
+    [box('border-miss/35 bg-miss/15'), 'Habits missed'],
+    ...(training
+      ? ([
+          [dot('bg-workout'), 'Workout done'],
+          [dot('bg-miss'), 'Workout missed'],
+          [<span className="h-1 w-3 rounded-full bg-rest" />, 'Rest day'],
+        ] as [ReactNode, string][])
+      : []),
   ]
   return (
     <Card className={cx('p-4', className)}>
