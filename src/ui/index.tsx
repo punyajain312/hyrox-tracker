@@ -320,7 +320,7 @@ export function NumberStepper({ value, onChange, step = 1, min = 0, max, unit, l
           setText(String(v))
           if (v !== value) onChange(v)
         }}
-        className="w-full min-w-0 bg-transparent text-center text-[15px] tabular-nums text-text outline-none"
+        className="w-full min-w-0 bg-transparent text-center text-base tabular-nums text-text outline-none sm:text-[15px]"
       />
       {unit && <span className="flex items-center pr-1 text-xs text-faint">{unit}</span>}
       <button type="button" aria-label={`Increase ${label}`} onClick={() => bump(1)} className="px-2.5 text-muted hover:text-text">
