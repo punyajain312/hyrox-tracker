@@ -32,12 +32,14 @@ export function Tour() {
       delete document.documentElement.dataset.tour
     }
   }, [])
+  // Keyed on the step's page (a string): STEPS is rebuilt whenever data
+  // changes, and re-running this would jump to the top on every tick.
+  const to = finale ? null : STEPS[i]?.to ?? null
   useEffect(() => {
-    if (!finale) {
-      navigate(STEPS[i].to, { replace: true })
-      window.scrollTo({ top: 0 })
-    }
-  }, [i, finale, STEPS])
+    if (!to) return
+    navigate(to, { replace: true })
+    window.scrollTo({ top: 0 })
+  }, [to])
 
   const end = () => {
     actions.setOnboarding('done')

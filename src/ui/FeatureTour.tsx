@@ -4,8 +4,8 @@
 // data-tip, which then glows. Seen tours are remembered in
 // settings.tipsSeen (synced); the "?" button (TourButton) replays one.
 import { ArrowRight, CircleHelp, Lightbulb } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { actions, useData } from '../lib/store'
+import { useCallback, useEffect, useState } from 'react'
+import { actions, getData, useData } from '../lib/store'
 import { Button, cx } from './index'
 
 export interface TipStep {
@@ -52,30 +52,44 @@ export function FeatureTour({ id, steps, enabled = true }: { id: string; steps: 
     }
   }, [id])
 
-  // Light up the step's element and bring it into view.
+  // Light up the step's element and bring it into view. Keyed on the step's
+  // target (a string), not the steps array: the page re-renders on every
+  // key press, and re-scrolling then would yank the page while typing.
+  const target = i == null ? undefined : steps[i]?.target
   useEffect(() => {
-    if (i == null) return
-    const target = steps[i]?.target
-    const el = target ? document.querySelector<HTMLElement>(`[data-tip="${target}"]`) : null
+    if (i == null || !target) return
+    const el = document.querySelector<HTMLElement>(`[data-tip="${target}"]`)
     if (!el) return
     el.setAttribute('data-tip-active', '')
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
     return () => el.removeAttribute('data-tip-active')
-  }, [i, steps])
+  }, [i, target])
+
+  const close = useCallback(() => {
+    setI(null)
+    const now = getData().settings.tipsSeen ?? []
+    if (!now.includes(id)) actions.updateSettings({ tipsSeen: [...now, id].slice(-50) })
+  }, [id])
+
+  // Starting to type means the person has got it: step out of the way.
+  useEffect(() => {
+    if (i == null) return
+    const onFocus = (e: FocusEvent) => {
+      const el = e.target as HTMLElement | null
+      if (el?.matches('input, textarea, select, [contenteditable="true"]') && !el.closest('[data-feature-tour]')) close()
+    }
+    document.addEventListener('focusin', onFocus)
+    return () => document.removeEventListener('focusin', onFocus)
+  }, [i, close])
 
   if (i == null) return null
-  const close = () => {
-    setI(null)
-    const now = data.settings.tipsSeen ?? []
-    if (!now.includes(id)) actions.updateSettings({ tipsSeen: [...now, id].slice(-50) })
-  }
   const step = steps[i]
   const last = i === steps.length - 1
   return (
     <>
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-72 bg-gradient-to-t from-bg via-bg/80 to-transparent lg:hidden" aria-hidden />
-      <div role="dialog" aria-labelledby={`tip-${id}`} className="fixed inset-x-3 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md lg:inset-x-auto lg:bottom-8 lg:right-8 lg:w-[380px]">
+      <div role="dialog" data-feature-tour="" aria-labelledby={`tip-${id}`} className="fixed inset-x-3 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md lg:inset-x-auto lg:bottom-8 lg:right-8 lg:w-[380px]">
         <div key={i} className="rounded-[22px] border border-done/30 bg-surface/95 p-4 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9),0_0_44px_-16px_rgb(var(--done)/0.6)] backdrop-blur-xl motion-safe:animate-fadeUp">
           <div className="flex items-center gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-done/15 text-done shadow-[0_0_20px_-6px_rgb(var(--done)/0.7)]">
