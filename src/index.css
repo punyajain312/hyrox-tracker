@@ -52,9 +52,23 @@
     outline-offset: 2px;
     border-radius: 10px;
   }
+  /* iPhone Safari draws date and time fields at a fixed width and ignores
+     width: 100%, so they stick out of their card. Reset that, and keep the
+     value left-aligned like other fields. */
   input[type='date'],
   input[type='time'] {
     color-scheme: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input[type='date']::-webkit-date-and-time-value,
+  input[type='time']::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.5em;
   }
 }
 
@@ -64,7 +78,7 @@
   }
   /* 16px text on phones: iOS Safari zooms the page into any smaller field. */
   .input {
-    @apply h-11 w-full rounded-xl border border-line bg-surface2 px-3.5 text-base text-text outline-none sm:text-[15px] transition-colors placeholder:text-faint focus:border-workout/70;
+    @apply h-11 w-full min-w-0 rounded-xl border border-line bg-surface2 px-3.5 text-base text-text outline-none sm:text-[15px] transition-colors placeholder:text-faint focus:border-workout/70;
   }
 }
 

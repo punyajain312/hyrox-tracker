@@ -634,7 +634,7 @@ function ExerciseCard({ data, log, e, index, onRemove }: { data: AppData; log: W
           </div>
           <ol className="flex flex-col gap-1.5">
             {e.sets.map((st, j) => (
-              <li key={j} className={cx('grid items-center gap-2 rounded-xl transition-colors', cols, st.done && 'bg-workout/5')}>
+              <li key={j} className={cx('grid items-center gap-2 rounded-xl transition-colors [&>*]:min-w-0', cols, st.done && 'bg-workout/5')}>
                 <span className="text-center text-sm font-medium tabular-nums text-muted">{j + 1}</span>
                 <NumberStepper
                   value={st.reps}

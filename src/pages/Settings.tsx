@@ -90,7 +90,7 @@ function SectionPage({ id }: { id: SectionId }) {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title={SECTIONS[id].title} backTo="/settings" />
-      <div className="space-y-3 [&_.mt-7]:mt-0">
+      <div className="space-y-3 [&_.mt-7]:mt-0 [&>section:only-child>h2:first-child]:hidden [&>section:only-child>div:first-child>h2]:hidden">
         {id === 'profile' && <ProfileCard />}
         {id === 'goals' && (
           <>

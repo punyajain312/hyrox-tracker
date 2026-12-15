@@ -245,7 +245,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
   const box = useRef<HTMLDivElement>(null)
   const focusFirst = useCallback(() => box.current?.querySelector<HTMLElement>('input:not([type=checkbox]):not([type=radio]), textarea, select')?.focus(), [])
   return (
-    <div ref={box} role="group" aria-labelledby={id} className={cx('block', className)}>
+    <div ref={box} role="group" aria-labelledby={id} className={cx('block min-w-0', className)}>
       <span id={id} onClick={focusFirst} className="mb-1.5 block cursor-default text-[13px] font-medium text-muted">
         {label}
       </span>
@@ -257,7 +257,8 @@ export function Field({ label, hint, children, className }: { label: string; hin
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
   const labelId = useContext(FieldLabel)
-  return <input ref={ref} aria-labelledby={rest['aria-label'] ? undefined : labelId ?? undefined} className={cx('input', className)} {...rest} />
+  // size={1}: a tiny intrinsic width, so iPhone Safari lets the field shrink to its cell.
+  return <input ref={ref} size={1} aria-labelledby={rest['aria-label'] ? undefined : labelId ?? undefined} className={cx('input', className)} {...rest} />
 })
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, rows = 3, ...rest }, ref) {
@@ -296,12 +297,15 @@ export function NumberStepper({ value, onChange, step = 1, min = 0, max, unit, l
     onChange(v)
   }
   return (
-    <div className={cx('flex h-11 items-stretch overflow-hidden rounded-xl border border-line bg-surface2', className)}>
+    // min-w-0 + size={1}: iPhone Safari otherwise keeps the inner input at
+    // about 20 characters wide, pushing the stepper out of its grid cell.
+    <div className={cx('flex h-11 min-w-0 items-stretch overflow-hidden rounded-xl border border-line bg-surface2', className)}>
       <button type="button" aria-label={`Decrease ${label}`} onClick={() => bump(-1)} className="px-2.5 text-muted hover:text-text">
         <Minus className="size-4" />
       </button>
       <input
         aria-label={label}
+        size={1}
         inputMode="decimal"
         value={text}
         onChange={(e) => {

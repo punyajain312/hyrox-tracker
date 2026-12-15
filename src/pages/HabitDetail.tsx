@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Minus, Pencil, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, PenLine, Pencil, Plus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { PageProps } from '../App'
 import { WEEKDAYS_SHORT, addDays, addMonths, formatShort, fromISO, monthDates, monthLabel, range, startOfMonth, startOfWeek, today, weekDates, weekdayOf } from '../lib/dates'
@@ -351,8 +351,11 @@ function HeatmapCard({ data, habit: h, now }: { data: AppData; habit: Habit; now
 // ------------------------------------------------------------------ notes
 
 function Notes({ data, habit: h, now }: { data: AppData; habit: Habit; now: ISODate }) {
-  const [noteDate, setNoteDate] = useState(now)
+  // The editor opens only to write or change a note, and closes on save, so a
+  // saved note shows once (in the list), never also as text left in a box.
+  const [noteDate, setNoteDate] = useState<ISODate | null>(null)
   const editorRef = useRef<HTMLDivElement>(null)
+  const todayNote = data.habitLogs[habitKey(h.id, now)]?.note.trim() ?? ''
   const notes = useMemo(
     () =>
       Object.values(data.habitLogs)
@@ -365,7 +368,13 @@ function Notes({ data, habit: h, now }: { data: AppData; habit: Habit; now: ISOD
   return (
     <Section title="Notes">
       <div ref={editorRef}>
-        <NoteEditor key={noteDate} data={data} habit={h} date={noteDate} now={now} onDone={() => setNoteDate(now)} />
+        {noteDate ? (
+          <NoteEditor key={noteDate} data={data} habit={h} date={noteDate} now={now} onDone={() => setNoteDate(null)} />
+        ) : (
+          <Button className="w-full" icon={<PenLine className="size-4" aria-hidden />} onClick={() => setNoteDate(now)}>
+            {todayNote ? "Edit today's note" : 'Add a note for today'}
+          </Button>
+        )}
       </div>
       {notes.length > 0 ? (
         <div className="card mt-3 divide-y divide-line/70">
@@ -407,21 +416,19 @@ function NoteEditor({ data, habit: h, date, now, onDone }: { data: AppData; habi
   const save = () => {
     actions.setHabitNote(h.id, date, text.trim())
     toast(text.trim() ? 'Note saved' : 'Note removed', 'success')
-    if (!isToday) onDone()
+    onDone()
   }
 
   return (
     <Card className="p-4">
       <label className="block">
         <span className="mb-1.5 block text-[13px] font-medium text-muted">{isToday ? "Today's note" : `Note for ${relativeDay(date, now)}`}</span>
-        <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="How did it go?" maxLength={1000} />
+        <Textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="How did it go?" maxLength={1000} />
       </label>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
-        {!isToday && (
-          <Button variant="ghost" onClick={onDone}>
-            Cancel
-          </Button>
-        )}
+        <Button variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
         {saved && (
           <Button
             variant="ghost"
@@ -429,7 +436,7 @@ function NoteEditor({ data, habit: h, date, now, onDone }: { data: AppData; habi
               setText('')
               actions.setHabitNote(h.id, date, '')
               toast('Note removed')
-              if (!isToday) onDone()
+              onDone()
             }}
           >
             Remove
