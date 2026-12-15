@@ -1,4 +1,4 @@
-import { CalendarRange, ListChecks } from 'lucide-react'
+import { Bell, CalendarRange, ChevronRight, HardDrive, ListChecks, SunMoon, Target, UserRound } from 'lucide-react'
 import { useMemo } from 'react'
 import type { PageProps } from '../App'
 import { formatLong, startOfWeek, today, WEEKDAYS_SHORT, weekdayOf } from '../lib/dates'
@@ -10,30 +10,99 @@ import { Button, cx, Field, Input, PageHeader, ProgressBar, Segmented } from '..
 import { DataSection } from './settings/DataSection'
 import { FieldGroup, LinkButton, NumberSetting, SettingsCard, useDraft } from './settings/fields'
 import { RemindersSection } from './settings/RemindersSection'
-import { SyncSection } from './settings/SyncSection'
+import { AccountRow } from './settings/AccountRow'
 
 const save = (patch: Partial<SettingsT>) => actions.updateSettings(patch)
 
-export default function Settings(_props: PageProps) {
-  return (
-    <div>
-      <PageHeader title="Settings" subtitle="Your profile, goals, plan, reminders and data." />
-      <SyncSection />
-      <div className="h-3" />
-      {/* Two independent columns on desktop, so a short card is not stretched to match its neighbour. */}
-      <div className="grid items-start gap-3 lg:grid-cols-2">
-        <div className="space-y-3">
-          <ProfileCard />
-          <DailyTargetsCard />
-        </div>
-        <div className="space-y-3">
-          <AppearanceCard />
-          <RunningGoalsCard />
-        </div>
+// Settings is a short, grouped list (like iPhone Settings). Each row opens
+// its own page at #/settings/<section>.
+const SECTIONS = {
+  profile: { title: 'Profile', icon: UserRound, tint: 'bg-workout/15 text-workout' },
+  goals: { title: 'Goals and targets', icon: Target, tint: 'bg-done/15 text-done' },
+  plan: { title: 'Training plan', icon: CalendarRange, tint: 'bg-workout/15 text-workout' },
+  reminders: { title: 'Reminders', icon: Bell, tint: 'bg-remind/15 text-remind' },
+  appearance: { title: 'Appearance and units', icon: SunMoon, tint: 'bg-surface2 text-text' },
+  data: { title: 'Backup and data', icon: HardDrive, tint: 'bg-surface2 text-text' },
+} as const
+type SectionId = keyof typeof SECTIONS
+
+export default function Settings({ params }: PageProps) {
+  const id = params.section as SectionId | undefined
+  if (id && SECTIONS[id]) return <SectionPage id={id} />
+  if (id) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-muted">That settings page does not exist.</p>
+        <a href="#/settings" className="mt-3 inline-block text-workout">
+          Back to Settings
+        </a>
       </div>
-      <TrainingPlanCard />
-      <RemindersSection />
-      <DataSection />
+    )
+  }
+  return <SettingsHome />
+}
+
+function SettingsHome() {
+  const data = useData()
+  const s = data.settings
+  const enabled = data.reminders.filter((r) => r.enabled).length
+  const summary: Record<SectionId, string> = {
+    profile: s.name ? s.name : 'Add your name',
+    goals: `${s.dailyTargetPct}% a day · ${units.water(s.waterTargetMl)} water · ${units.distance(s.weeklyRunGoalKm, s, 0)} a week`,
+    plan: `Week ${planWeek(data, today())} · ${data.week.filter((d) => d.sessionIds.length).length} training days`,
+    reminders: !s.notificationsEnabled ? 'Notifications off' : `${enabled} on`,
+    appearance: `${s.theme === 'dark' ? 'Dark' : s.theme === 'light' ? 'Light' : 'System'} · ${s.distanceUnit} · ${s.weightUnit}`,
+    data: 'Backup, export, restore',
+  }
+  const group = (ids: SectionId[]) => (
+    <div className="card divide-y divide-line overflow-hidden p-0">
+      {ids.map((id) => {
+        const { title, icon: Icon, tint } = SECTIONS[id]
+        return (
+          <a key={id} href={`#/settings/${id}`} className="flex min-h-[60px] items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface2/60 active:bg-surface2">
+            <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-xl', tint)}>
+              <Icon className="size-[18px]" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium">{title}</span>
+              <span className="block truncate text-[13px] text-muted">{summary[id]}</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
+          </a>
+        )
+      })}
+    </div>
+  )
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title="Settings" />
+      <AccountRow />
+      <div className="mt-6 space-y-6">
+        {group(['profile', 'goals', 'plan', 'reminders'])}
+        {group(['appearance', 'data'])}
+      </div>
+      <p className="mt-8 text-center text-xs text-faint">Stride · your data is saved on this device{s.name ? `, ${s.name}` : ''}.</p>
+    </div>
+  )
+}
+
+function SectionPage({ id }: { id: SectionId }) {
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title={SECTIONS[id].title} backTo="/settings" />
+      <div className="space-y-3 [&_.mt-7]:mt-0">
+        {id === 'profile' && <ProfileCard />}
+        {id === 'goals' && (
+          <>
+            <DailyTargetsCard />
+            <RunningGoalsCard />
+          </>
+        )}
+        {id === 'plan' && <TrainingPlanCard />}
+        {id === 'reminders' && <RemindersSection />}
+        {id === 'appearance' && <AppearanceCard />}
+        {id === 'data' && <DataSection />}
+      </div>
     </div>
   )
 }

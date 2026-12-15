@@ -56,16 +56,13 @@ export function SyncBanner() {
     setHidden(true)
   }
   return (
-    <div className="mb-4 flex items-start gap-3 rounded-card border border-workout/30 bg-workout/[.07] p-4">
-      <Cloud className="mt-0.5 size-5 shrink-0 text-workout" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <div className="font-medium">{status.error ? 'Sign in again to keep syncing' : 'Back up your progress'}</div>
-        <p className="mt-0.5 text-sm text-muted">{status.error ?? 'Sign in to save everything to your account and use it on any device.'}</p>
-        <a href="#/settings" onClick={() => setTimeout(() => document.getElementById('sync')?.scrollIntoView({ behavior: 'smooth' }), 150)} className="mt-3 inline-flex h-10 items-center rounded-xl bg-workout px-4 text-sm font-medium text-[#06131f]">
-          Turn on sync
-        </a>
-      </div>
-      <button type="button" aria-label="Not now" onClick={dismiss} className="-m-1 inline-flex size-10 items-center justify-center rounded-xl text-muted hover:text-text">
+    <div className="mb-4 flex items-center gap-3 rounded-2xl border border-done/25 bg-done/[.06] py-2 pl-3.5 pr-1.5">
+      <Cloud className="size-[18px] shrink-0 text-done" aria-hidden />
+      <span className="min-w-0 flex-1 truncate text-sm">{status.error ? 'Sign in again to keep syncing' : 'Back up your progress'}</span>
+      <a href="#/account" className="inline-flex h-9 shrink-0 items-center rounded-xl bg-done px-3.5 text-sm font-semibold text-[#04170f]">
+        {status.error ? 'Sign in' : 'Turn on'}
+      </a>
+      <button type="button" aria-label="Not now" onClick={dismiss} className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-muted hover:text-text">
         <X className="size-4" aria-hidden />
       </button>
     </div>
@@ -84,7 +81,7 @@ export function SidebarSync() {
   const short =
     status.phase === 'signed-out' ? 'Sync off' : status.phase === 'idle' ? `Synced ${ago(status.lastSyncAt)}` : status.phase === 'offline' ? 'Offline' : status.phase === 'error' ? 'Sync problem' : status.phase === 'waking' ? 'Waking server…' : 'Syncing…'
   return (
-    <a href="#/settings" title={line.text} className="mt-1.5 flex items-center gap-1.5 text-xs text-muted hover:text-text">
+    <a href="#/account" title={line.text} className="mt-1.5 flex items-center gap-1.5 text-xs text-muted hover:text-text">
       <Icon className={cx('size-3.5', line.busy && 'animate-spin', line.tone === 'done' ? 'text-done' : line.tone === 'remind' ? 'text-remind' : line.tone === 'miss' ? 'text-miss' : 'text-muted')} aria-hidden />
       {short}
     </a>

@@ -5,6 +5,7 @@ import { currentStreak } from '../lib/logic'
 import { usePath } from '../lib/router'
 import { useData, useSaveError } from '../lib/store'
 import { ConfirmHost, cx, Toaster } from './index'
+import { useSyncStatus } from '../lib/sync'
 import { SidebarSync, useSyncAttention } from './SyncStatus'
 
 export const NAV: { to: string; label: string; icon: LucideIcon }[] = [
@@ -25,6 +26,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const saveError = useSaveError()
   const streak = currentStreak(data)
   const attention = useSyncAttention()
+  const sync = useSyncStatus()
+  // The sign-in welcome is a full screen on phones: no tab bar under it.
+  const fullScreen = path.startsWith('/account') && (!sync.email || sync.phase === 'signed-out')
   return (
     <div className="min-h-dvh">
       {/* Desktop sidebar */}
@@ -67,7 +71,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
 
       {/* Phone bottom bar */}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      <nav aria-label="Main" className={cx('fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden', fullScreen && 'hidden')}>
         <div className="mx-auto grid max-w-xl grid-cols-7">
           {NAV.map(({ to, label, icon: Icon }) => {
             const on = isActive(to, path)

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { useReminders } from './lib/reminders'
 import { match, usePath } from './lib/router'
 import { useLoadState } from './lib/store'
+import Account from './pages/Account'
 import Analytics from './pages/Analytics'
 import Calendar from './pages/Calendar'
 import HabitDetail from './pages/HabitDetail'
@@ -40,6 +41,8 @@ const ROUTES: [string, ComponentType<PageProps>][] = [
   ['/analytics', Analytics],
   ['/calendar', Calendar],
   ['/settings', Settings],
+  ['/settings/:section', Settings],
+  ['/account', Account],
 ]
 
 function Router() {

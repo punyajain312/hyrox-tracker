@@ -24,6 +24,7 @@ export default {
         pop: { '0%': { transform: 'scale(.8)' }, '60%': { transform: 'scale(1.12)' }, '100%': { transform: 'scale(1)' } },
         fadeUp: { from: { opacity: 0, transform: 'translateY(6px)' }, to: { opacity: 1, transform: 'none' } },
         slideUp: { from: { transform: 'translateY(100%)' }, to: { transform: 'none' } },
+        glow: { '0%, 100%': { opacity: '0.55', transform: 'scale(0.94)' }, '50%': { opacity: '1', transform: 'scale(1.06)' } },
       },
       animation: {
         pop: 'pop .28s ease-out',
